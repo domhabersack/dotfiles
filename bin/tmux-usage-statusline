@@ -18,19 +18,19 @@
 # the past means no session has run since that window last rolled over: the
 # 5h clause becomes "no current session", and the 7d clause disappears
 # entirely once it's equally stale.
+#
+# Each tool is shown only if its CLI is installed. With both installed, the
+# groups are prefixed "claude " and "codex " and joined by " | "; with just
+# one, it is shown without a prefix. The Codex meters come from
+# ~/.cache/tmux-codex-usage.json, which bin/tmux-codex-usage-refresh keeps
+# fresh: this script renders the cache immediately and, when it is older than
+# five minutes, starts that refresher detached for the next redraw.
 set -euo pipefail
 
 CACHE="$HOME/.claude/.usage-cache.json"
-
-# No cache yet (quota tracking not set up) — render nothing rather than a
-# permanent placeholder line.
-[ -f "$CACHE" ] || exit 0
-
-read -r s_pct s_reset w_pct w_reset < <(
-  jq -r '"\(.five_hour.used_percentage) \(.five_hour.resets_at) \(.seven_day.used_percentage) \(.seven_day.resets_at)"' "$CACHE"
-)
-s_pct=$(printf '%.0f' "$s_pct")
-w_pct=$(printf '%.0f' "$w_pct")
+CODEX_CACHE="$HOME/.cache/tmux-codex-usage.json"
+CODEX_REFRESH="$HOME/.dotfiles/bin/tmux-codex-usage-refresh"
+CODEX_TTL=300
 
 # Drop ":00" on the hour (1pm, not 1:00pm) to keep the row short; keep
 # minutes whenever they're non-zero.
@@ -74,16 +74,74 @@ bar() {
 
 now=$(date +%s)
 
-# A resets_at in the past means no session has run since that window rolled
-# over to refresh it — show a placeholder for 5h, and drop the weekly clause
-# entirely once it's in the same boat.
-if (( now > s_reset )); then
-  line="no current session"
-else
-  line="5h ($(fmt_time "$s_reset")) $(bar "$s_pct") ${s_pct}%"
-fi
-if (( now <= w_reset )); then
-  line+=" · 7d ($(fmt_date "$w_reset")) $(bar "$w_pct") ${w_pct}%"
+# Renders one provider's quota from a cache file shaped like
+# {"five_hour":{used_percentage,resets_at},"seven_day":{...}}. A resets_at in
+# the past means no session has run since that window rolled over to refresh
+# it: show a placeholder for 5h, and drop the weekly clause entirely once it
+# is in the same boat.
+render_quota() {
+  local cache=$1 s_pct s_reset w_pct w_reset line=""
+  read -r s_pct s_reset w_pct w_reset < <(
+    jq -r '"\(.five_hour.used_percentage // 0) \(.five_hour.resets_at // 0) \(.seven_day.used_percentage // 0) \(.seven_day.resets_at // 0)"' "$cache"
+  )
+  s_pct=$(printf '%.0f' "$s_pct")
+  w_pct=$(printf '%.0f' "$w_pct")
+
+  if (( now > s_reset )); then
+    line="no current session"
+  else
+    line="5h ($(fmt_time "$s_reset")) $(bar "$s_pct") ${s_pct}%"
+  fi
+  if (( now <= w_reset )); then
+    line+=" · 7d ($(fmt_date "$w_reset")) $(bar "$w_pct") ${w_pct}%"
+  fi
+  printf '%s' "$line"
+}
+
+# A tool counts as installed when its CLI is on tmux's PATH or in one of the
+# usual places tmux's PATH often lacks (~/.local/bin, mise's shims).
+is_installed() {
+  command -v "$1" >/dev/null 2>&1 \
+    || [ -x "$HOME/.local/bin/$1" ] \
+    || [ -x "$HOME/.local/share/mise/shims/$1" ]
+}
+
+is_claude_installed=false
+is_codex_installed=false
+is_installed claude && is_claude_installed=true
+is_installed codex && is_codex_installed=true
+
+# Prefix each group with its tool's name only when both are shown.
+claude_prefix=""
+codex_prefix=""
+if $is_claude_installed && $is_codex_installed; then
+  claude_prefix="claude "
+  codex_prefix="codex "
 fi
 
-echo "$line"
+groups=()
+
+if $is_claude_installed && [ -f "$CACHE" ]; then
+  groups+=("${claude_prefix}$(render_quota "$CACHE")")
+fi
+
+if $is_codex_installed; then
+  codex_age=$CODEX_TTL
+  [ -f "$CODEX_CACHE" ] && codex_age=$(( now - $(stat -f %m "$CODEX_CACHE") ))
+
+  if (( codex_age >= CODEX_TTL )) && [ -x "$CODEX_REFRESH" ]; then
+    ( "$CODEX_REFRESH" >/dev/null 2>&1 & )
+  fi
+
+  if [ -f "$CODEX_CACHE" ]; then
+    groups+=("${codex_prefix}$(render_quota "$CODEX_CACHE")")
+  fi
+fi
+
+line=""
+for group in "${groups[@]+"${groups[@]}"}"; do
+  line+="${line:+ | }$group"
+done
+
+[ -n "$line" ] && echo "$line"
+exit 0
