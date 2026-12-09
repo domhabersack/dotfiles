@@ -79,3 +79,37 @@ setup() {
   [[ "$output" == *"feature-wt"* ]]
   [[ "$output" != *"$bare"* ]]
 }
+
+@test "sorts worktrees alphabetically by branch name" {
+  GIT worktree add -q -b zebra "$REPO/.worktrees/zebra"
+  GIT worktree add -q -b Apple "$REPO/.worktrees/apple"
+  GIT worktree add -q -b mango "$REPO/.worktrees/mango"
+  run sh -c "cd '$REPO' && '$SCRIPT'"
+  [ "$status" -eq 0 ]
+  order=$(printf '%s\n' "$output" | cut -d "$(printf '\037')" -f1 | awk '{print ($1 == "*") ? $2 : $1}' | tr '\n' ' ')
+  [ "$order" = "Apple main mango zebra " ]
+}
+
+@test "a detached row shows its path" {
+  GIT worktree add -q --detach "$REPO/.worktrees/loose"
+  run sh -c "cd '$REPO' && '$SCRIPT'"
+  [ "$status" -eq 0 ]
+  row=$(printf '%s\n' "$output" | grep '(detached)')
+  [[ "$row" == *".worktrees/loose"* ]]
+}
+
+@test "a branch row shows its path too" {
+  GIT worktree add -q -b feature-a "$REPO/.worktrees/feature-a"
+  run sh -c "cd '$REPO' && '$SCRIPT'"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *".worktrees/feature-a"* ]]
+}
+
+@test "lists detached worktrees after all named ones" {
+  GIT worktree add -q --detach "$REPO/.worktrees/aaa-loose"
+  GIT worktree add -q -b zebra "$REPO/.worktrees/zebra"
+  run sh -c "cd '$REPO' && '$SCRIPT'"
+  [ "$status" -eq 0 ]
+  order=$(printf '%s\n' "$output" | cut -d "$(printf '\037')" -f1 | awk '{print ($1 == "*") ? $2 : $1}' | tr '\n' ' ')
+  [ "$order" = "main zebra (detached) " ]
+}
