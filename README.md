@@ -130,6 +130,17 @@ prints `Claude quota: n/a` if the cache file doesn't exist yet. This snippet
 only handles the caching — fold it into whatever your `statusLine` command
 already renders for its own per-turn display.
 
+Each tool’s quota is shown only if its CLI (`claude`, `codex`) is installed, on
+`PATH`, in `~/.local/bin`, or in mise’s shims. With both installed, the groups
+are prefixed with the tool’s name and joined by ` | `, as
+`claude 5h (…) ██░░░░░░░░ 19% · 7d (…) … | codex 5h (…) ██░░░░░░░░ 24% · …`;
+with one, it appears without a prefix. For Codex nothing needs configuring:
+`tmux-usage-statusline` renders `~/.cache/tmux-codex-usage.json` and, once that
+is older than five minutes, starts `bin/tmux-codex-usage-refresh` in the
+background. The refresher asks a short-lived `codex app-server` for
+`account/rateLimits/read`, so it reflects your account rather than only the
+sessions that ran locally.
+
 Similarly, `<prefix> T` opens an interactive popup
 (`bin/tmux-obsidian-task-picker`) listing every task — open and done — across
 your Obsidian daily notes, grouped by project tag: `space`/`enter` flips the

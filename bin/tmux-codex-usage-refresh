@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Refreshes the Codex quota cache read by bin/tmux-usage-statusline.
+#
+# Codex has no statusLine hook that hands out rate limits, so this asks a
+# short-lived `codex app-server` for them (account/rateLimits/read) and stores
+# the primary (5h) and secondary (weekly) windows in
+# ~/.cache/tmux-codex-usage.json, shaped like the Claude cache:
+#   {"five_hour":{"used_percentage":24,"resets_at":1796744809},
+#    "seven_day":{"used_percentage":54,"resets_at":1796889839}}
+#
+# Meant to run detached from the statusline script, never inline: starting the
+# server takes a few seconds. A lock directory keeps concurrent tmux redraws
+# from piling up app-servers. Failures leave the previous cache untouched.
+set -uo pipefail
+
+CACHE="$HOME/.cache/tmux-codex-usage.json"
+LOCK="$HOME/.cache/tmux-codex-usage.lock"
+
+mkdir -p "$HOME/.cache"
+
+# Locate codex: tmux’s PATH often lacks mise’s directories.
+CODEX=$(command -v codex || true)
+[ -z "$CODEX" ] && [ -x "$HOME/.local/share/mise/shims/codex" ] && CODEX="$HOME/.local/share/mise/shims/codex"
+[ -n "$CODEX" ] || exit 0
+
+# Take the lock, breaking one that is older than two minutes (a crashed run).
+if ! mkdir "$LOCK" 2>/dev/null; then
+  lock_age=$(( $(date +%s) - $(stat -f %m "$LOCK" 2>/dev/null || echo 0) ))
+  (( lock_age > 120 )) || exit 0
+  rmdir "$LOCK" 2>/dev/null || exit 0
+  mkdir "$LOCK" 2>/dev/null || exit 0
+fi
+
+out=$(mktemp)
+trap 'rmdir "$LOCK" 2>/dev/null; rm -f "$out"' EXIT
+
+"$CODEX" app-server >"$out" 2>/dev/null < <(
+  printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"tmux-usage","version":"1"}}}'
+  printf '%s\n' '{"jsonrpc":"2.0","method":"initialized"}'
+  printf '%s\n' '{"jsonrpc":"2.0","id":2,"method":"account/rateLimits/read"}'
+  sleep 30
+) &
+server=$!
+
+# Wait up to ~15s for the id 2 response, then stop the server.
+for _ in $(seq 1 75); do
+  grep -q '"id":2' "$out" && break
+  sleep 0.2
+done
+kill "$server" 2>/dev/null
+
+json=$(grep '"id":2' "$out" | head -1 | jq -c '
+  .result.rateLimits
+  | select(.primary != null)
+  | { five_hour: { used_percentage: .primary.usedPercent,
+                   resets_at:       .primary.resetsAt },
+      seven_day: (if .secondary == null then null
+                  else { used_percentage: .secondary.usedPercent,
+                         resets_at:       .secondary.resetsAt } end) }
+' 2>/dev/null) || exit 0
+
+[ -n "$json" ] || exit 0
+echo "$json" > "$CACHE.$$" && mv -f "$CACHE.$$" "$CACHE"
