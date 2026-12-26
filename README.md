@@ -136,13 +136,18 @@ command already renders for its own per-turn display.
 Each tool’s quota is shown only if its CLI (`claude`, `codex`) is installed, on
 `PATH`, in `~/.local/bin`, or in mise’s shims. With both installed, the groups
 are prefixed with the tool’s name and joined by ` | `, as
-`claude 5h (…) ██░░░░░░░░ 19% · 7d (…) … | codex 5h (…) ██░░░░░░░░ 24% · …`;
+`claude 5h (…) ██░░░│░░░░░ 19% · 7d (…) … | codex 5h (…) ██░░░│░░░░░ 24% · …`;
 with one, it appears without a prefix. For Codex nothing needs configuring:
 `tmux-usage-statusline` renders `~/.cache/tmux-codex-usage.json` and, once that
 is older than five minutes, starts `bin/tmux-codex-usage-refresh` in the
 background. The refresher asks a short-lived `codex app-server` for
 `account/rateLimits/read`, so it reflects your account rather than only the
 sessions that ran locally.
+
+The `│` in each bar marks how much of that window has elapsed, i.e. where usage
+would be if you spread it evenly: halfway along after 2.5 hours of the 5-hour
+window. Filled blocks past it mean you're using your quota faster than that,
+a gap before it means you have room to spare.
 
 Similarly, `<prefix> T` opens an interactive popup
 (`bin/tmux-obsidian-task-picker`) listing every task — open and done — across
