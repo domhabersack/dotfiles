@@ -124,11 +124,14 @@ fi
 ```
 
 The cache is account-wide and shared across every Claude Code session, so it
-only refreshes while at least one session is active; `tmux-usage-statusline`
-appends an age marker once it's gone stale for more than 15 minutes, and
-prints `Claude quota: n/a` if the cache file doesn't exist yet. This snippet
-only handles the caching — fold it into whatever your `statusLine` command
-already renders for its own per-turn display.
+only refreshes while at least one session is active. Once the cached 5-hour
+window has reset, `tmux-usage-statusline` prints `no current session` in its
+place, and it drops the weekly part once that window has reset too. If the
+cache file doesn't exist yet, it leaves the Claude quota out without a message,
+so a missing quota usually means this snippet isn't in `~/.claude/statusline.sh`
+on that machine.
+This snippet only handles the caching — fold it into whatever your `statusLine`
+command already renders for its own per-turn display.
 
 Each tool’s quota is shown only if its CLI (`claude`, `codex`) is installed, on
 `PATH`, in `~/.local/bin`, or in mise’s shims. With both installed, the groups
