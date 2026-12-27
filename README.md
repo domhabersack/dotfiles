@@ -284,7 +284,7 @@ rule):
    `PR #42` (or `PR #42 (draft)`) part of the row is a click target — see below.
 3. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
    Dependabot-vulnerability *counts* across the whole repo, kept off the name so
-   it doesn't crowd it. The `N PRs (...)` part is a click target too, whenever
+   it doesn't crowd it. The `N PRs` part is a click target too, whenever
    there's at least one open PR.
 
 Clicking either PR click target opens the relevant page on GitHub in the
@@ -301,7 +301,7 @@ PR the health row slides up. For whichever repo the active pane is in, e.g.:
 ```
 dotfiles feat/foo
 PR #42 · all checks have passed · approved · 2 unresolved
-3 PRs (2 human, 1 bot) · 5 vulnerabilities (2 critical, 1 high, 2 medium)
+3 PRs · 5 vulnerabilities (2 critical, 1 high, 2 medium)
 ```
 
 `bin/tmux-status-rows` sizes the bar to exactly what's on it — two rows (rule +
@@ -352,12 +352,8 @@ Both halves mirror
 classification and severity color scheme, translated from raw ANSI to tmux's
 native `#[fg=...]` style tags:
 
-- **PRs** split human vs. bot (a `dependabot/`/`renovate/` branch prefix or
-  matching bot login counts as bot), mirroring `IsBotPR`. The two counts are
-  colored (`colour6`, cyan) only when the split is real — both sides non-zero.
-  An all-human or all-bot set collapses to a plain, uncolored `(all human)` or
-  `(all bot)`, since colored numbers earn their attention only when there's
-  actually a split to read.
+- **PRs** are a plain count of the repo's open pull requests, whoever opened
+  them.
 - **Vulnerabilities** are open Dependabot alerts, deduplicated by package
   (multiple CVEs on the same dependency collapse to one entry at its highest
   severity, mirroring `deduplicateAlerts`) and bucketed by severity —
