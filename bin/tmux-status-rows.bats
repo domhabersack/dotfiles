@@ -41,7 +41,7 @@ height() {
 }
 
 @test "adds one row for any single kind of content" {
-  for content in status-right @branch_pr @repo_pr; do
+  for content in status-right @repo_pr; do
     has "$content"
     run "$SCRIPT"
     [ "$(height)" = "2" ]
@@ -50,17 +50,14 @@ height() {
 }
 
 @test "adds a row for each kind of content that is present" {
-  has @branch_pr
   has @repo_pr
-  run "$SCRIPT"
-  [ "$(height)" = "3" ]
   has status-right
   run "$SCRIPT"
-  [ "$(height)" = "4" ]
+  [ "$(height)" = "3" ]
 }
 
 @test "leaves the hidden bar alone in tree mode" {
-  has @branch_pr
+  has @repo_pr
   has pane_mode tree-mode
   run "$SCRIPT"
   [ "$status" -eq 0 ]

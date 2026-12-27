@@ -267,77 +267,40 @@ worktree by hand -- a plain `cd`, not through `git-worktree-new` -- still
 gets it, and a repo submodule’s own worktree is never mistaken for its
 superproject’s.
 
-The status bar carries the active window's identity, the open PR for its
-branch, and repo-wide health on up to four stacked rows:
+The status bar carries the active window's identity, pending bells, and
+repo-wide health on up to three stacked rows:
 
 1. **Window name, worktree and branch** (`status-format[0]`) — always present; set
    into the horizontal rule, one bar from the left, and followed in a git repo
    by a badge with the worktree's name if it's a linked one, and always by its
    branch, even when the two have the same name.
 2. **Bells** (`status-right`) — right-aligned, the windows with a pending bell.
-3. **Branch PR** (from `@branch_pr`) — the open pull request
-   whose head *is* the current branch, if one exists: its number,
-   checks, review state, and unresolved conversations. This is "open work"
-   visibility — the state of the PR the window in front of you is producing. The
-   `PR #42` (or `PR #42 (draft)`) part of the row is a click target — see below.
-4. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
+3. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
    Dependabot-vulnerability *counts* across the whole repo, kept off the name so
-   it doesn't crowd it. The `N PRs` part is a click target too, whenever
+   it doesn't crowd it. The `N PRs` part is a click target, whenever
    there's at least one open PR.
 
-Clicking either PR click target opens the relevant page on GitHub in the
+Clicking the PR count opens the repo's pull-requests listing on GitHub in the
 default browser (`bin/tmux-open-pr-link`, bound to `MouseDown1Status` in
-`tmux.conf`): the branch-PR number opens that specific pull request, the
-repo-health count opens the repo's pull-requests listing. Both rely on
-tmux's `#[range=user|...]` status-format marker, which fires regardless of
+`tmux.conf`). It relies on tmux's `#[range=user|...]` status-format marker, which fires regardless of
 which status row the marked text ends up on.
 
 The rows below the rule are independent and each shows only when it has
-something; when one is absent, the rows below it slide up. For whichever repo
+something; without bells, repo health slides up. For whichever repo
 the active pane is in, e.g.:
 
 ```
 ─ dotfiles feat/foo ────────────────────────────────────
-PR #42 · all checks have passed · approved · 2 unresolved
 3 PRs · 5 vulnerabilities █████
 ```
 
 `bin/tmux-status-rows` sizes the bar to exactly what's on it — the rule,
 plus one row for each of the others that has something — rather than leaving an
-empty trailing line. It's called from the tail of `bin/tmux-branch-pr`,
+empty trailing line. It's called from the tail of
 `bin/tmux-repo-pr` and `bin/tmux-notify-windows` (so it re-evaluates on every
 window/pane switch, cache update and bell) and from the `pane-mode-changed` hook
 when leaving a mode; while a pane is in tree-mode (`prefix w`, zoomed full-screen)
 the bar is hidden entirely.
-
-The **branch-PR row** is rendered by `bin/tmux-branch-pr` (the renderer,
-triggered on window/pane switches, branch change, and a background ticker) and
-`bin/tmux-branch-pr-fetch` (the only thing that touches the network — a single
-read-only `gh api graphql` call; GraphQL rather than `gh pr list` because the
-unresolved-conversation count isn't in the REST fields, and fetching everything
-in one query keeps it to one round trip). Only **open** PRs are queried — a
-merged or closed PR vanishes, since this is open-work visibility, not history —
-and a PR opened from a **fork** that happens to share your branch name is
-skipped (only a same-repo head counts as "the PR for this branch"), so a
-contributor's fork PR can't be mis-attributed to your window.
-Its segments: the PR **number** (a draft PR renders as `PR #42 (draft)`, the
-`(draft)` tag sitting right next to the number rather than as a separate
-segment later in the row); **checks** roll up `statusCheckRollup`
-(GitHub's own merge of commit statuses and check runs), bucketing the
-individual contexts so the numbers that matter are visible: a green `all checks
-have passed`, a red `N checks failed` (with a yellow `· M pending` appended when
-some are still running), or a yellow `N checks pending`. A head commit with no
-checks at all shows a dim `no checks` (so "none configured" is visible rather
-than silently absent), and SKIPPED runs — which the rollup state folds into a
-pass — are called out as a dim `(N skipped)` alongside the green pass (or `all
-checks skipped` when nothing actually ran), so an all-green row can't hide that
-a check never executed. **review** shows a green `approved` or red `changes
-requested` — a draft PR isn't up for review, so it gets no review segment here
-(its draft state already renders next to the PR number), and a not-yet-reviewed
-PR shows nothing there either; **unresolved** is a yellow count of
-open review conversations, omitted at zero. Cached per repo+branch under
-`~/.cache/tmux-branch-pr/`; a branch seen for the first time shows nothing (no
-flashed placeholder row) until its fetch lands.
 
 The **health row** only exists when there's something to put on it: for a
 non-repo window, a repo with no remote, or one whose PR/vulnerability data isn't
@@ -409,7 +372,7 @@ On first shell/editor start, plugins install themselves automatically:
 - `npm install -g ccusage` — Claude Code token/cost tracker. `prefix u` opens monthly cost/token totals for (up to) the last six months in a floating popup; `prefix y` opens a companion popup with the aggregated per-model cost/token distribution (cost in USD — ccusage has no other currency) for this month (to date) and last month, both tables at the same column width (`bin/tmux-ccusage-popup` and `bin/tmux-ccusage-models-popup`).
 - `brew install git-delta` — syntax-highlighted, line-level diffs for `git diff`/`git log`/`git show`; falls back to git's plain output if not installed.
 - `brew install bat` — colorized `cat`/man-page replacement; also powers the preview pane in fzf's Ctrl-T file picker.
-- [`gh`](https://cli.github.com) + `gh auth login` (and `jq`) — power the branch PR row (number, checks, review, unresolved conversations) and the per-repo open-PR and Dependabot-vulnerability counts on the status bar (see above); read-only, degrades to nothing without either.
+- [`gh`](https://cli.github.com) + `gh auth login` (and `jq`) — power the per-repo open-PR and Dependabot-vulnerability counts on the status bar (see above); read-only, degrades to nothing without either.
 
 ## Contents
 
