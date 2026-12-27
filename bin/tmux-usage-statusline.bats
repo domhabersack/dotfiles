@@ -77,7 +77,7 @@ visible() {
 @test "draws the marker in the default color and the cells in the severity color" {
   cache 75 $((5 * HOUR / 2)) 0 $((7 * DAY))
   run "$SCRIPT"
-  [[ "$output" == *"#[fg=colour3]█████#[default]│#[fg=colour3]██▓░░#[default] 75%"* ]]
+  [[ "$output" == *"#[fg=colour3]█████#[default]│#[fg=colour3]██▒░░#[default] 75%"* ]]
 }
 
 @test "shows no 5h bar or marker once the 5h window has reset" {
@@ -107,8 +107,8 @@ visible() {
   done
 }
 
-@test "shades the last used cell by how much of it is used" {
-  for expected in "0 ░░░░░░░░░░" "1 ▒░░░░░░░░░" "80 ████████░░" "82 ████████▒░" "85 ████████▓░" "88 █████████░" "96 █████████▓" "100 ██████████"; do
+@test "shades the last used cell while at most half of it is used" {
+  for expected in "0 ░░░░░░░░░░" "1 ▒░░░░░░░░░" "80 ████████░░" "81 ████████▒░" "85 ████████▒░" "86 █████████░" "95 █████████▒" "96 ██████████"; do
     cache "${expected% *}" 0 0 $((7 * DAY))
     run visible
     [[ "$output" == "5h ${expected#* }│ "* ]] || return 1

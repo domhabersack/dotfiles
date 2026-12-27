@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Prints the account-wide Claude quota for a tmux status line, e.g.:
-#   5h ██░░░│░░░░░ 19% 10:20pm · 7d ████│▓░░░░░ 44% Wed 8pm
+#   5h ██░░░│░░░░░ 19% 10:20pm · 7d ████│▒░░░░░ 44% Wed 8pm
 #
 # With --medium, for narrow clients, the 5h/7d labels are left out:
-#   ██░░░│░░░░░ 19% 10:20pm · ████│▓░░░░░ 44% Wed 8pm
+#   ██░░░│░░░░░ 19% 10:20pm · ████│▒░░░░░ 44% Wed 8pm
 #
 # Shown on the status bar by bin/tmux-usage-status (see README, "setting up the claude
 # usage script"); labels are kept short ("5h"/"7d", no day-name on the 5h
@@ -65,9 +65,9 @@ color_for_pct() {
 }
 
 # Renders a 10-element bar, each element worth 10% of usage, entirely colored
-# by severity tier. Each element steps ░ → ▒ → ▓ → █ like the freshness bar (see
-# bin/tmux-freshness-windows), so the bar has 30 steps. The step count is a
-# ceiling, not a round: e.g. 30% shows 3 full blocks, 31% a ▒ after them.
+# by severity tier. Each element steps ░ → ▒ → █, so one step is an even 5%. The
+# step count is a ceiling, not a round: e.g. 30% shows 3 full blocks, 31% a ▒
+# after them.
 #
 # A "│" between the elements marks how much of the window has elapsed, i.e.
 # where usage would be if it were spread evenly: filled elements past it mean
@@ -75,9 +75,9 @@ color_for_pct() {
 # two never appear in the wrong order.
 bar() {
   local pct=$1 reset=$2 window=$3 steps level elapsed marker color cells="" i
-  local shades=(░ ▒ ▓ █)
+  local shades=(░ ▒ █)
   pct=$(printf '%.0f' "$pct")
-  steps=$(( (pct * 30 + 99) / 100 ))
+  steps=$(( (pct + 4) / 5 ))
   elapsed=$(( window - (reset - now) ))
   (( elapsed < 0 )) && elapsed=0
   marker=$(( (elapsed * 10 + window - 1) / window ))
@@ -85,9 +85,9 @@ bar() {
   for (( i = 0; i <= 10; i++ )); do
     (( i == marker )) && cells+="#[default]│#[fg=$color]"
     (( i == 10 )) && break
-    level=$(( steps - i * 3 ))
+    level=$(( steps - i * 2 ))
     (( level < 0 )) && level=0
-    (( level > 3 )) && level=3
+    (( level > 2 )) && level=2
     cells+=${shades[level]}
   done
   printf '#[fg=%s]%s#[default]' "$color" "$cells"
