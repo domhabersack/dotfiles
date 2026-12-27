@@ -194,7 +194,7 @@ captured_for() {
   [ "$(captured_for work)" = "$(printf '#[fg=colour1]🔔 #[range=user|@1]ewi-service#[fg=colour240]◀#[bg=colour240]#[fg=colour255] fix-loop #[bg=default]#[fg=colour1]#[norange]#[default]')" ]
 }
 
-@test "resizes the bar, since a bell can add or remove the branch row" {
+@test "resizes the bar, since a bell can add or remove its row" {
   echo main > "$MOCK_DIR/sessions"
   add_window main @1 1 "" api
   run "$SCRIPT"

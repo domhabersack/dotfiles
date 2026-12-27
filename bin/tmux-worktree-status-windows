@@ -37,8 +37,5 @@ while read -r wid path; do
   tmux set-window-option -t "$wid" @worktree_name "$name"
 done
 
-# In a linked worktree, the badge in the rule stands in for the branch row.
-~/.dotfiles/bin/tmux-status-rows 2>/dev/null || true
-
 # Repaint so freshly-set labels show immediately, not on the next tick.
 tmux refresh-client -S 2>/dev/null

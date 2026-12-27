@@ -33,56 +33,34 @@ height() {
   cat "$MOCK_DIR/status"
 }
 
-@test "shows only the rule when there is no branch, bell, or repo data" {
+@test "shows only the rule when there is no bell or repo data, even in a git repo" {
+  has @git_branch main
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   [ "$(height)" = "on" ]
 }
 
-@test "adds the branch row in a git repo" {
-  has E:@footer_has_branch_row main
-  run "$SCRIPT"
-  [ "$status" -eq 0 ]
-  [ "$(height)" = "2" ]
+@test "adds one row for any single kind of content" {
+  for content in status-right @branch_pr @repo_pr; do
+    has "$content"
+    run "$SCRIPT"
+    [ "$(height)" = "2" ]
+    rm "$MOCK_DIR/value_$content"
+  done
 }
 
-@test "adds the branch row for a pending bell outside a git repo" {
-  has E:@footer_has_branch_row '🔔 api'
-  run "$SCRIPT"
-  [ "$status" -eq 0 ]
-  [ "$(height)" = "2" ]
-}
-
-@test "adds one row for either the branch PR or the repo health" {
-  has E:@footer_has_branch_row main
+@test "adds a row for each kind of content that is present" {
+  has @branch_pr
   has @repo_pr
   run "$SCRIPT"
   [ "$(height)" = "3" ]
-  rm "$MOCK_DIR/value_@repo_pr"
-  has @branch_pr
-  run "$SCRIPT"
-  [ "$(height)" = "3" ]
-}
-
-@test "shows all four rows with both a branch PR and repo health" {
-  has E:@footer_has_branch_row main
-  has @branch_pr
-  has @repo_pr
+  has status-right
   run "$SCRIPT"
   [ "$(height)" = "4" ]
 }
 
-@test "leaves no gap for the branch row in a linked worktree with no bell" {
-  has @repo_pr
-  run "$SCRIPT"
-  [ "$(height)" = "2" ]
-  has @branch_pr
-  run "$SCRIPT"
-  [ "$(height)" = "3" ]
-}
-
 @test "leaves the hidden bar alone in tree mode" {
-  has E:@footer_has_branch_row main
+  has @branch_pr
   has pane_mode tree-mode
   run "$SCRIPT"
   [ "$status" -eq 0 ]

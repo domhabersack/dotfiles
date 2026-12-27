@@ -240,7 +240,7 @@ active pane’s path, refreshed on window create/rename/select and by
 bar, the label is rendered at display time and is **not** part of the
 window name, so it never affects sorting or coloring. The `main`
 suppression is scoped to this choose-tree format only: the same
-`@git_branch` also drives the active window’s branch row on the status bar
+`@git_branch` also drives the active window’s branch on the status bar
 (see below), which still shows the branch **including** `main` -- so “which
 branch is main on” is always a glance away, and a repo with no remote
 (where the PR/vulnerability line is empty) still gets its branch there.
@@ -274,12 +274,12 @@ cleaned up yet” case this marker exists to surface.
 The status bar carries the active window's identity, the open PR for its
 branch, and repo-wide health on up to four stacked rows:
 
-1. **Window name** (`status-format[0]`, from `window_name`) — always present; set
-   into the horizontal rule, one bar from the left, and followed in a linked
-   worktree by a badge with the worktree's name.
-2. **Branch** (`@footer_branch_row`, from `@git_branch`) — in a git repo, its
-   branch, unless the worktree badge already names it; on the right, the windows
-   with a pending bell.
+1. **Window name, worktree and branch** (`status-format[0]`) — always present; set
+   into the horizontal rule, one bar from the left, and followed in a git repo
+   by its worktree (a badge with the name of a linked worktree, or `⎇ N` in the
+   main one while N others exist) and its branch, unless the badge already says
+   the same.
+2. **Bells** (`status-right`) — right-aligned, the windows with a pending bell.
 3. **Branch PR** (from `@branch_pr`) — the open pull request
    whose head *is* the current branch, if one exists: its number,
    checks, review state, and unresolved conversations. This is "open work"
@@ -298,11 +298,11 @@ tmux's `#[range=user|...]` status-format marker, which fires regardless of
 which status row the marked text ends up on.
 
 The rows below the rule are independent and each shows only when it has
-something; when one is absent, the rows below it slide up. For whichever repo the active pane is in, e.g.:
+something; when one is absent, the rows below it slide up. For whichever repo
+the active pane is in, e.g.:
 
 ```
-─ dotfiles ─────────────────────────────────────────────
-feat/foo
+─ dotfiles feat/foo ────────────────────────────────────
 PR #42 · all checks have passed · approved · 2 unresolved
 3 PRs · 5 vulnerabilities (2 critical, 1 high, 2 medium)
 ```
@@ -310,10 +310,9 @@ PR #42 · all checks have passed · approved · 2 unresolved
 `bin/tmux-status-rows` sizes the bar to exactly what's on it — the rule,
 plus one row for each of the others that has something — rather than leaving an
 empty trailing line. It's called from the tail of `bin/tmux-branch-pr`,
-`bin/tmux-repo-pr`, `bin/tmux-git-branch-windows`,
-`bin/tmux-worktree-status-windows` and `bin/tmux-notify-windows` (so it
-re-evaluates on every window/pane switch, cache update and bell) and from the
-`pane-mode-changed` hook when leaving a mode; while a pane is in tree-mode (`prefix w`, zoomed full-screen)
+`bin/tmux-repo-pr` and `bin/tmux-notify-windows` (so it re-evaluates on every
+window/pane switch, cache update and bell) and from the `pane-mode-changed` hook
+when leaving a mode; while a pane is in tree-mode (`prefix w`, zoomed full-screen)
 the bar is hidden entirely.
 
 The **branch-PR row** is rendered by `bin/tmux-branch-pr` (the renderer,

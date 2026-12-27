@@ -33,8 +33,5 @@ while read -r wid path; do
   tmux set-window-option -t "$wid" @git_branch "$label"
 done
 
-# The branch row only exists while there is a branch (or a bell) to show.
-~/.dotfiles/bin/tmux-status-rows 2>/dev/null || true
-
 # Repaint so a freshly-set label shows immediately, not on the next tick.
 tmux refresh-client -S 2>/dev/null
