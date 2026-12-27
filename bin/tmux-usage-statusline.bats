@@ -34,7 +34,7 @@ cache() {
 
 # Runs the script and strips tmux style tags, leaving the visible text.
 visible() {
-  "$SCRIPT" | sed 's/#\[[^]]*\]//g'
+  "$SCRIPT" "$@" | sed 's/#\[[^]]*\]//g'
 }
 
 @test "prints nothing without a cache" {
@@ -88,15 +88,13 @@ visible() {
 
 @test "leaves out the labels with --medium" {
   cache 20 $((5 * HOUR / 2)) 70 $((7 * DAY / 2))
-  visible_medium() { "$SCRIPT" --medium | sed 's/#\[[^]]*\]//g'; }
-  run visible_medium
+  run visible --medium
   [ "$output" = "██░░░│░░░░░ 20% 1:30pm · █████│██░░░ 70% Wed 1:30pm" ]
 }
 
 @test "says there is no current session with --medium too" {
   cache 20 -60 50 $((7 * DAY / 2))
-  visible_medium() { "$SCRIPT" --medium | sed 's/#\[[^]]*\]//g'; }
-  run visible_medium
+  run visible --medium
   [ "$output" = "no current session · █████│░░░░░ 50% Wed 1:30pm" ]
 }
 
