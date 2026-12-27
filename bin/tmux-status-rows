@@ -1,23 +1,17 @@
 #!/bin/sh
 # Sizes the status bar to what's actually on it, so there's never an empty
-# trailing row. The rule with the window name (status-format[0]) always shows;
-# below it, three content rows can appear or disappear:
-#   branch     — the active window's branch or worktree on the left, pending
-#                bells on the right (status-format[1]); empty in a window
-#                outside a git repo while no bell is pending
-#   @branch_pr — the active window's branch PR status (status-format[2] when
-#                present); see bin/tmux-branch-pr
+# trailing row. The rule with the window name and worktree badge
+# (status-format[0]) always shows; below it, three independent content rows can
+# appear or disappear, in this order:
+#   branch     — the active window's branch on the left, pending bells on the
+#                right; absent with no bell pending in a linked worktree (the
+#                badge names it) or outside a git repo. tmux.conf's
+#                @footer_has_branch_row is what decides, here and there
+#   @branch_pr — the active window's branch PR status; see bin/tmux-branch-pr
 #   @repo_pr   — the active repo's PR/vulnerability health; see bin/tmux-repo-pr
-# The two PR rows only exist in a repo, so they never show without the branch
-# row above them. So the bar is:
-#   1 row  — nothing but the rule
-#   2 rows — the branch row
-#   3 rows — the branch row and one of the PR rows
-#   4 rows — everything
-# The PR row sits above the health row; when there's no PR row, the health row
-# slides up into status-format[2]. That row-slot juggling is done by the
-# #{?@branch_pr,...} conditionals in tmux.conf's status-format; here we only set
-# the height.
+# So the bar is one row plus one for each of those that has something. Rows
+# below an absent one slide up; that row-slot juggling is done by the
+# conditionals in tmux.conf's status-format; here we only set the height.
 #
 # Global, matching the rest of the status-height handling (the startup default
 # and the pane-mode-changed hook all use `set -g status`): the one global bar
@@ -28,9 +22,9 @@
 #
 # Driven by every event that changes one of those values or which window is
 # active: called from the tail of bin/tmux-branch-pr, bin/tmux-repo-pr,
-# bin/tmux-git-branch-windows and bin/tmux-notify-windows (which themselves run
-# on window/pane switches, new windows, bells, and the background tickers) and
-# from pane-mode-changed when leaving a mode.
+# bin/tmux-git-branch-windows, bin/tmux-worktree-status-windows and
+# bin/tmux-notify-windows (which themselves run on window/pane switches, new
+# windows, bells, and the background tickers) and from pane-mode-changed when leaving a mode.
 set -eu
 
 # The most-recently-active attached client is the one the single global bar is
@@ -41,21 +35,20 @@ client=$(tmux list-clients -F '#{client_activity} #{client_name}' 2>/dev/null \
 [ -n "$client" ] || exit 0
 
 # -c evaluates the formats against that client's current window/active pane, so
-# @git_branch / @branch_pr / @repo_pr (window options), status-right (a session
-# option) and pane_mode (a pane property) all refer to what the bar is showing.
+# @branch_pr / @repo_pr (window options), the window and session options behind
+# @footer_has_branch_row, and pane_mode (a pane property) all refer to what the
+# bar is showing.
 mode=$(tmux display-message -p -c "$client" '#{pane_mode}' 2>/dev/null) || exit 0
 [ "$mode" = tree-mode ] && exit 0
 
 branch_pr=$(tmux display-message -p -c "$client" '#{@branch_pr}' 2>/dev/null) || exit 0
 repo_pr=$(tmux display-message -p -c "$client" '#{@repo_pr}' 2>/dev/null) || exit 0
-git_branch=$(tmux display-message -p -c "$client" '#{@git_branch}' 2>/dev/null) || exit 0
-bells=$(tmux display-message -p -c "$client" '#{status-right}' 2>/dev/null) || exit 0
+branch_row=$(tmux display-message -p -c "$client" '#{E:@footer_has_branch_row}' 2>/dev/null) || exit 0
 
+rows=1
+[ -n "$branch_row" ] && rows=$(( rows + 1 ))
+[ -n "$branch_pr" ] && rows=$(( rows + 1 ))
+[ -n "$repo_pr" ] && rows=$(( rows + 1 ))
 # tmux spells a one-row bar "on"; `set status 1` is an error.
-rows=on
-if [ -n "$git_branch$bells$branch_pr$repo_pr" ]; then
-  rows=2
-  [ -n "$branch_pr" ] && rows=$(( rows + 1 ))
-  [ -n "$repo_pr" ] && rows=$(( rows + 1 ))
-fi
+[ "$rows" -eq 1 ] && rows=on
 tmux set -g status "$rows"

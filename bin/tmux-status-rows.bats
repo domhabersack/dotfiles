@@ -40,21 +40,21 @@ height() {
 }
 
 @test "adds the branch row in a git repo" {
-  has @git_branch main
+  has E:@footer_has_branch_row main
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   [ "$(height)" = "2" ]
 }
 
 @test "adds the branch row for a pending bell outside a git repo" {
-  has status-right
+  has E:@footer_has_branch_row '🔔 api'
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   [ "$(height)" = "2" ]
 }
 
 @test "adds one row for either the branch PR or the repo health" {
-  has @git_branch main
+  has E:@footer_has_branch_row main
   has @repo_pr
   run "$SCRIPT"
   [ "$(height)" = "3" ]
@@ -65,21 +65,24 @@ height() {
 }
 
 @test "shows all four rows with both a branch PR and repo health" {
-  has @git_branch main
+  has E:@footer_has_branch_row main
   has @branch_pr
   has @repo_pr
   run "$SCRIPT"
   [ "$(height)" = "4" ]
 }
 
-@test "keeps the branch row while repo data is set but the branch is not" {
+@test "leaves no gap for the branch row in a linked worktree with no bell" {
   has @repo_pr
+  run "$SCRIPT"
+  [ "$(height)" = "2" ]
+  has @branch_pr
   run "$SCRIPT"
   [ "$(height)" = "3" ]
 }
 
 @test "leaves the hidden bar alone in tree mode" {
-  has @git_branch main
+  has E:@footer_has_branch_row main
   has pane_mode tree-mode
   run "$SCRIPT"
   [ "$status" -eq 0 ]

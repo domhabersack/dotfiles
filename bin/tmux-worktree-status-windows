@@ -1,7 +1,7 @@
 #!/bin/sh
 # Stamps every window with @worktree_here, @worktree_pending and
 # @worktree_name (see
-# bin/tmux-worktree-status) from its active pane’s path -- so status-format[1]
+# bin/tmux-worktree-status) from its active pane’s path -- so the status bar
 # and the choose-tree format (prefix w) can show "repo ⎇ feat/foo" (branch
 # prefixed with the fork glyph) for a window sitting in a linked worktree,
 # or "repo ⎇ 2 main" on the main worktree’s window when other worktrees of
@@ -36,6 +36,9 @@ while read -r wid path; do
   tmux set-window-option -t "$wid" @worktree_pending "$pending"
   tmux set-window-option -t "$wid" @worktree_name "$name"
 done
+
+# In a linked worktree, the badge in the rule stands in for the branch row.
+~/.dotfiles/bin/tmux-status-rows 2>/dev/null || true
 
 # Repaint so freshly-set labels show immediately, not on the next tick.
 tmux refresh-client -S 2>/dev/null

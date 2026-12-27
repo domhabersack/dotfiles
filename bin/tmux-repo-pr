@@ -1,10 +1,10 @@
 #!/bin/sh
 # Renders each attached session's active window's repo health into that
-# window's @repo_pr option, shown on the bottom status row (status-format[2]):
+# window's @repo_pr option, shown on the bottom status row:
 #   3 PRs · 5 vulnerabilities (2 critical, 1 high, 2 medium)
 #   no PRs · no known vulnerabilities
 # The window name and branch are NOT included here — they render on the rows
-# above (status-format[0] and [1]), so this stays health-only.
+# above, so this stays health-only.
 #
 # Mirrors ~/Developer/mission-status's line format and severity color scheme
 # (see bin/tmux-repo-pr-fetch for the exact classification/dedup rules),
@@ -74,8 +74,8 @@ while read -r attached active wid path; do
   cache_file="$CACHE_DIR/$safe.json"
 
   # @repo_pr holds ONLY the PR/vulnerability health, rendered on its own status
-  # row (status-format[2]); the window name and branch sit on the rows above
-  # it (status-format[0] and [1]), so nothing here repeats them.
+  # row; the window name and branch sit on the rows above it, so nothing here
+  # repeats them.
   if [ ! -f "$cache_file" ]; then
     tmux set-window-option -t "$wid" @repo_pr "#[fg=colour4]…#[default]"
     nohup ~/.dotfiles/bin/tmux-repo-pr-fetch "$repo" >/dev/null 2>&1 &

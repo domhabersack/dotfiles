@@ -1,12 +1,11 @@
 #!/bin/sh
 # Renders the active window's branch pull-request status into that window's
-# @branch_pr option, shown on its own status row (status-format[2]) that only
+# @branch_pr option, shown on its own status row that only
 # exists while there IS a PR for the branch:
 #   PR #42 · all checks have passed · approved · 2 unresolved
 # Empty (no row) when the active window isn't in a repo, its branch has no open
-# PR, or the data isn't readable. The branch renders on the row ABOVE this
-# (status-format[1], from @git_branch), so this stays PR-status-only and never
-# repeats it.
+# PR, or the data isn't readable. The branch, or the worktree badge standing in
+# for it, renders ABOVE this, so this stays PR-status-only and never repeats it.
 #
 # This is BRANCH-scoped "open work" visibility — the state of the PR the window
 # in front of you is producing — and is a separate axis from bin/tmux-repo-pr,
