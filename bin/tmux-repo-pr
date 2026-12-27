@@ -1,12 +1,12 @@
 #!/bin/sh
 # Renders each attached session's active window's repo health into that
 # window's @repo_pr option, shown on the bottom status row:
-#   3 PRs · 5 vulnerabilities (2 critical, 1 high, 2 medium)
+#   3 PRs · 5 vulnerabilities █████
 #   no PRs · no known vulnerabilities
 # The window name and branch are NOT included here — they render in the rule
 # above, so this stays health-only.
 #
-# Mirrors ~/Developer/mission-status's line format and severity color scheme
+# Mirrors ~/Developer/mission-status's severity color scheme
 # (see bin/tmux-repo-pr-fetch for the exact classification/dedup rules),
 # adapted to tmux's #[fg=...] style tags and abbreviated for status-left's
 # width. Open-PR count and open-vulnerability count are independent GitHub
@@ -55,11 +55,13 @@ resolve_repo() {
   esac
 }
 
-# One colored "N label" segment, or nothing if count is 0. $1=count $2=label
-# $3=tmux style (e.g. "fg=colour1" or "dim").
-sev_part() {
-  [ "$1" -gt 0 ] || return 1
-  printf '#[%s]%s %s#[default]' "$3" "$1" "$2"
+# One colored bar segment with a cell per vulnerability, or nothing if count is
+# 0. $1=count $2=tmux style (e.g. "fg=colour1" or "dim").
+sev_bar() {
+  [ "$1" -gt 0 ] || return 0
+  cells=''
+  while [ "${#cells}" -lt "$1" ]; do cells="$cells#"; done
+  printf '#[%s]%s#[default]' "$2" "$(printf '%s' "$cells" | sed 's/#/█/g')"
 }
 
 now=$(date +%s)
@@ -118,18 +120,12 @@ while read -r attached active wid path; do
       # action, so it shouldn't compete for attention with the things that do.
       vuln_part='no known vulnerabilities'
     else
-      # Comma-joined severity list, highest-severity first, only including
-      # non-zero buckets -- mirrors mission-status's severityParts.
-      sevs=''
-      for triple in "$vuln_critical critical fg=colour196" "$vuln_high high fg=colour208" "$vuln_medium medium fg=colour214" "$vuln_low low fg=colour130" "$vuln_unknown unknown dim"; do
-        # shellcheck disable=SC2086  # deliberate: split "count label style" into positional params
-        set -- $triple
-        part=$(sev_part "$1" "$2" "$3") || continue
-        sevs="${sevs:+$sevs, }$part"
-      done
+      # Highest severity first, so a bar too long for the client loses its
+      # least urgent end.
+      bar="$(sev_bar "$vuln_critical" fg=colour196)$(sev_bar "$vuln_high" fg=colour208)$(sev_bar "$vuln_medium" fg=colour214)$(sev_bar "$vuln_low" fg=colour130)$(sev_bar "$vuln_unknown" dim)"
       vuln_label=vulnerabilities
       [ "$vuln_total" -eq 1 ] && vuln_label=vulnerability
-      vuln_part="#[bold]$vuln_total $vuln_label#[nobold] ($sevs)"
+      vuln_part="#[bold]$vuln_total $vuln_label#[nobold] $bar"
     fi
   elif [ "$vuln_status" = disabled ]; then
     # Dependabot is off for this repo: warn (yellow) rather than show the

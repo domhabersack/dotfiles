@@ -178,14 +178,14 @@ write_cache() {
   [ "$(captured_for '@1')" = "$expected" ]
 }
 
-@test "renders severity-ordered, colored vulnerability counts and skips zero buckets" {
+@test "renders one severity-ordered bar with a colored cell per vulnerability, skipping zero buckets" {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   git init -q "$BATS_TEST_TMPDIR/repo"
   git -C "$BATS_TEST_TMPDIR/repo" remote add origin https://github.com/example-owner/example-repo.git
   write_cache example-owner/example-repo error 0 ok 3 2 1
   run "$SCRIPT"
   [ "$status" -eq 0 ]
-  expected=$(printf '#[bold]3 vulnerabilities#[nobold] (#[fg=colour196]2 critical#[default], #[fg=colour208]1 high#[default])')
+  expected=$(printf '#[bold]3 vulnerabilities#[nobold] #[fg=colour196]██#[default]#[fg=colour208]█#[default]')
   [ "$(captured_for '@1')" = "$expected" ]
 }
 

@@ -299,7 +299,7 @@ the active pane is in, e.g.:
 ```
 ─ dotfiles feat/foo ────────────────────────────────────
 PR #42 · all checks have passed · approved · 2 unresolved
-3 PRs · 5 vulnerabilities (2 critical, 1 high, 2 medium)
+3 PRs · 5 vulnerabilities █████
 ```
 
 `bin/tmux-status-rows` sizes the bar to exactly what's on it — the rule,
@@ -354,10 +354,11 @@ native `#[fg=...]` style tags:
   them.
 - **Vulnerabilities** are open Dependabot alerts, deduplicated by package
   (multiple CVEs on the same dependency collapse to one entry at its highest
-  severity, mirroring `deduplicateAlerts`) and bucketed by severity —
+  severity, mirroring `deduplicateAlerts`), shown as a total and one bar with
+  a cell per vulnerability, colored by severity —
   critical (`colour196`, red), high (`colour208`, orange), medium
-  (`colour214`, yellow), low (`colour130`, dark yellow/brown), unknown (dim) — shown
-  highest-severity-first, only non-zero buckets. Zero shows `no known
+  (`colour214`, yellow), low (`colour130`, dark yellow/brown), unknown (dim) —
+  highest severity first. Zero shows `no known
   vulnerabilities` in the footer's default text color rather than nothing, so
   you can tell the check ran — but with no emphasis, since a clean scan needs
   no action and shouldn't compete with the things that do. A repo that has
