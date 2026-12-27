@@ -21,27 +21,25 @@ cp "$MOCK_DIR/usage" "$MOCK_DIR/usage_at_resize"
 EOF
   cat > "$MOCK_DIR/bin/tmux" <<'EOF'
 #!/bin/sh
-# args: set-option -g @usage|@usage_medium|@usage_weekly <value>
+# args: set-option -g @usage|@usage_medium <value>
 if [ "$1 $2" = "set-option -g" ]; then printf '%s' "$4" > "$MOCK_DIR/${3#@}"; fi
 EOF
   chmod +x "$HOME/.dotfiles/bin/"* "$MOCK_DIR/bin/tmux"
   PATH="$MOCK_DIR/bin:$PATH"
 }
 
-@test "stores the full, medium and weekly quota, then resizes the bar" {
+@test "stores the full and medium quota, then resizes the bar" {
   USAGE='5h (1pm) ██░ 20%' run "$SCRIPT"
   [ "$status" -eq 0 ]
   [ "$(cat "$MOCK_DIR/usage")" = "5h (1pm) ██░ 20%" ]
   [ "$(cat "$MOCK_DIR/usage_medium")" = "5h (1pm) ██░ 20%--medium" ]
-  [ "$(cat "$MOCK_DIR/usage_weekly")" = "5h (1pm) ██░ 20%--weekly" ]
   [ "$(cat "$MOCK_DIR/usage_at_resize")" = "5h (1pm) ██░ 20%" ]
 }
 
-@test "empties all three when there is no quota to show" {
+@test "empties both when there is no quota to show" {
   printf 'old' > "$MOCK_DIR/usage"
   USAGE='' run "$SCRIPT"
   [ "$status" -eq 0 ]
   [ ! -s "$MOCK_DIR/usage" ]
   [ ! -s "$MOCK_DIR/usage_medium" ]
-  [ ! -s "$MOCK_DIR/usage_weekly" ]
 }

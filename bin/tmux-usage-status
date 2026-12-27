@@ -1,8 +1,7 @@
 #!/bin/sh
-# Puts the account-wide quota on the status bar and in choose-tree: renders it (see
+# Puts the account-wide quota on the status bar: renders it (see
 # bin/tmux-usage-statusline) into the global @usage option, and a version for
 # narrow clients into @usage_medium. tmux.conf's @usage_row picks one per client.
-# The weekly part alone goes into @usage_weekly, for choose-tree's session row.
 #
 # Options rather than a #(...) job in the format, because a job shows its
 # previous output until it has run again. The quota is the same in every window,
@@ -14,7 +13,6 @@ set -eu
 
 tmux set-option -g @usage "$(~/.dotfiles/bin/tmux-usage-statusline)"
 tmux set-option -g @usage_medium "$(~/.dotfiles/bin/tmux-usage-statusline --medium)"
-tmux set-option -g @usage_weekly "$(~/.dotfiles/bin/tmux-usage-statusline --weekly)"
 
 # The row only exists while there is something on it.
 ~/.dotfiles/bin/tmux-status-rows 2>/dev/null || true

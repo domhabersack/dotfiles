@@ -77,10 +77,9 @@ arrives (the `alert-bell` hook, not just the status-interval tick), and clears
 a window from the list as soon as you visit it — the same `window_bell_flag`
 signal behind the 🔔 in the window list above.
 
-Similarly, `<prefix> w` (`choose-tree`, wired up in `tmux.conf`) can show
-your account-wide weekly quota on each session row, and the status bar shows the
-5-hour one next to it (as in `/usage`). `bin/tmux-usage-status` updates both;
-`bin/tmux-usage-statusline`, which renders them, only reads
+The status bar can also show your account-wide Claude Code quota (5-hour and
+weekly, as in `/usage`): `bin/tmux-usage-status` puts it there, rendered by
+`bin/tmux-usage-statusline`. That script only reads
 `~/.claude/.usage-cache.json` — nothing writes it by default. Add a `statusLine`
 hook in `~/.claude/settings.json`:
 
