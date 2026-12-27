@@ -1,6 +1,6 @@
 #!/bin/sh
 # Renders each attached session's active window's repo health into that
-# window's @repo_pr option, shown on the bottom status row:
+# window's @repo_pr option, shown on its own status row:
 #   3 PRs · 5 vulnerabilities █████
 #   no PRs · no known vulnerabilities
 # The window name and branch are NOT included here — they render in the rule
@@ -34,7 +34,7 @@ command -v gh >/dev/null 2>&1 || {
   tmux list-windows -a -F '#{window_id}' | while read -r wid; do
     tmux set-window-option -t "$wid" @repo_pr ''
   done
-  # Every @repo_pr is now empty, so the bottom row is always blank — drop it.
+  # Every @repo_pr is now empty, so its row is always blank — drop it.
   ~/.dotfiles/bin/tmux-status-rows 2>/dev/null || true
   exit 0
 }
@@ -147,8 +147,8 @@ while read -r attached active wid path; do
   fi
 done
 
-# Size the bar to whether the now-updated @repo_pr gives the bottom row
-# anything to show (1 vs 2 rows), then repaint so both the freshly-set @repo_pr
+# Size the bar to whether the now-updated @repo_pr gives its row anything to
+# show, then repaint so both the freshly-set @repo_pr
 # and any height change show immediately, not just on the next status-interval
 # tick.
 ~/.dotfiles/bin/tmux-status-rows 2>/dev/null || true

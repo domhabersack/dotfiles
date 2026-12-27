@@ -79,7 +79,8 @@ signal behind the 🔔 in the window list above.
 
 Similarly, `<prefix> w` (`choose-tree`, wired up in `tmux.conf`) can show
 your account-wide Claude Code quota (5-hour and weekly, as in `/usage`) on each
-session row via `bin/tmux-usage-statusline`. That script only reads
+session row via `bin/tmux-usage-statusline`, and the status bar shows it without
+the reset times (`bin/tmux-usage-status`). That script only reads
 `~/.claude/.usage-cache.json` — nothing writes it by default. Add a `statusLine`
 hook in `~/.claude/settings.json`:
 
@@ -94,7 +95,8 @@ hook in `~/.claude/settings.json`:
 
 and fold this into `~/.claude/statusline.sh` (Claude Code pipes a JSON payload
 into its `statusLine` command on every turn; this pulls the `rate_limits` field
-out of it and caches it for readers outside the session, like tmux):
+out of it, caches it for readers outside the session, and updates the status bar
+right away):
 
 ```sh
 #!/bin/bash
@@ -119,6 +121,7 @@ if echo "$input" | jq -e '.rate_limits.five_hour' >/dev/null 2>&1; then
   if [ "$_uc_accept" = "true" ]; then
     _uc_tmp="$_uc_file.$$"
     echo "$_uc_new" > "$_uc_tmp" && mv -f "$_uc_tmp" "$_uc_file"
+    ( "$HOME/.dotfiles/bin/tmux-usage-status" >/dev/null 2>&1 & )
   fi
 fi
 ```
@@ -267,8 +270,8 @@ worktree by hand -- a plain `cd`, not through `git-worktree-new` -- still
 gets it, and a repo submodule’s own worktree is never mistaken for its
 superproject’s.
 
-The status bar carries the active window's identity, pending bells, and
-repo-wide health on up to two stacked rows:
+The status bar carries the active window's identity, pending bells, your
+quota, and repo-wide health on up to three stacked rows:
 
 1. **Window name, worktree, branch and bells** (`status-format[0]`) — always present; set
    into the horizontal rule, one bar from the left, and followed in a git repo
@@ -277,7 +280,10 @@ repo-wide health on up to two stacked rows:
    listed at the right end. If a client is too narrow for all of that, the bells
    shrink to the oldest one and a count (`🔔 skills +1`), and then the branch is
    cut short with a `…`.
-2. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
+2. **Usage** (`@usage`) — the account-wide quota described above, without the
+   reset times. It's one value for every window, updated after each Claude Code
+   turn and once a minute (`bin/tmux-usage-status`, `-watch`).
+3. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
    Dependabot-vulnerability *counts* across the whole repo, kept off the name so
    it doesn't crowd it. The `N PRs` part is a click target, whenever
    there's at least one open PR.
@@ -287,17 +293,19 @@ default browser (`bin/tmux-open-pr-link`, bound to `MouseDown1Status` in
 `tmux.conf`). It relies on tmux's `#[range=user|...]` status-format marker, which fires regardless of
 which status row the marked text ends up on.
 
-The health row shows only when it has something. For whichever repo the active
+The health and usage rows show only when they have something. For whichever repo the active
 pane is in, e.g.:
 
 ```
 ─ dotfiles feat/foo ───────────────────── 🔔 skills · api
+5h ██░░░│░░░░░ 19% · 7d ████│█░░░░░ 44%
 3 PRs · 5 vulnerabilities █████
 ```
 
 `bin/tmux-status-rows` sizes the bar to exactly what's on it rather than
 leaving an empty trailing line. It's called from the tail of `bin/tmux-repo-pr`
-(so it re-evaluates on every window/pane switch and cache update) and from the `pane-mode-changed` hook
+and `bin/tmux-usage-status` (so it re-evaluates on every window/pane switch and
+cache update) and from the `pane-mode-changed` hook
 when leaving a mode; while a pane is in tree-mode (`prefix w`, zoomed full-screen)
 the bar is hidden entirely.
 

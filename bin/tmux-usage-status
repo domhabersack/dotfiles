@@ -1,0 +1,18 @@
+#!/bin/sh
+# Puts the account-wide quota on the status bar: renders it (see
+# bin/tmux-usage-statusline) into the global @usage option, which has its
+# own row on the bar.
+#
+# An option rather than a #(...) job in the format, because a job shows its
+# previous output until it has run again. The quota is the same in every window,
+# so one global value is right there on a window switch.
+#
+# Run by ~/.claude/statusline.sh whenever it caches new numbers (see README), and
+# by bin/tmux-usage-status-watch to move the pace marker and notice resets.
+set -eu
+
+tmux set-option -g @usage "$(~/.dotfiles/bin/tmux-usage-statusline --short)"
+
+# The row only exists while there is something on it.
+~/.dotfiles/bin/tmux-status-rows 2>/dev/null || true
+tmux refresh-client -S 2>/dev/null || true

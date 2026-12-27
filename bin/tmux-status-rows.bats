@@ -33,7 +33,7 @@ height() {
   cat "$MOCK_DIR/status"
 }
 
-@test "shows only the rule when there is no repo data, even with a branch and a bell" {
+@test "shows only the rule when there is no repo or usage data, even with a branch and a bell" {
   has @git_branch main
   has status-right
   run "$SCRIPT"
@@ -41,10 +41,16 @@ height() {
   [ "$(height)" = "on" ]
 }
 
-@test "adds a row for repo data" {
+@test "adds one row each for repo data and usage" {
   has @repo_pr
   run "$SCRIPT"
   [ "$status" -eq 0 ]
+  [ "$(height)" = "2" ]
+  has @usage
+  run "$SCRIPT"
+  [ "$(height)" = "3" ]
+  rm "$MOCK_DIR/value_@repo_pr"
+  run "$SCRIPT"
   [ "$(height)" = "2" ]
 }
 
