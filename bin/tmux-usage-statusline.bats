@@ -100,8 +100,8 @@ visible() {
   [ "$output" = "no current session · █████│░░░░░ 50% Wed 1:30pm" ]
 }
 
-@test "turns yellow at 70% and red at 90%" {
-  for expected in "69 colour2" "70 colour3" "89 colour3" "90 colour1"; do
+@test "turns yellow at 60% and red at 80%" {
+  for expected in "59 colour2" "60 colour3" "79 colour3" "80 colour1"; do
     cache "${expected% *}" $((5 * HOUR / 2)) 0 $((7 * DAY))
     run "$SCRIPT"
     # `|| return 1`: bash 3.2 (macOS) doesn't stop on a failing [[ ]] mid-test

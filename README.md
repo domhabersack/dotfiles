@@ -287,7 +287,7 @@ health, and your quota on up to three stacked rows:
    turn and once a minute (`bin/tmux-usage-status`, `-watch`). Clients under 61
    columns get a shorter version, without the labels:
    `██░░░│░░░░░ 19% 10:20pm · ████│█░░░░░ 44% Wed 8pm`.
-   Bars are green, yellow from 70% used, and red from 90%.
+   Bars are green, yellow from 60% used, and red from 80%.
 
 Clicking the PR count opens the repo's pull-requests listing on GitHub in the
 default browser (`bin/tmux-open-pr-link`, bound to `MouseDown1Status` in
