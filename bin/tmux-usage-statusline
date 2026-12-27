@@ -9,8 +9,8 @@
 # usage script"); labels are kept short ("5h"/"7d", no day-name on the 5h
 # reset) since even a 10-element bar per quota makes the row wide on a
 # mobile SSH screen. Each bar is a 10-element meter, one
-# element per 10% of usage, colored solid by severity tier (green <50%,
-# yellow <80%, red >=80%) via tmux's native #[fg=...] style tags rather than
+# element per 10% of usage, colored solid by severity tier (green <70%,
+# yellow <90%, red >=90%, as in the Claude Code status line docs) via tmux's native #[fg=...] style tags rather than
 # raw ANSI, so it renders correctly wherever this script's output ends up
 # (status line, popup).
 #
@@ -55,9 +55,9 @@ fmt_date() { echo "$(date -r "$1" "+%a") $(fmt_ampm "$1")"; }
 # formats defined directly in tmux.conf.
 color_for_pct() {
   local pct=$1
-  if (( pct < 50 )); then
+  if (( pct < 70 )); then
     echo colour2   # green
-  elif (( pct < 80 )); then
+  elif (( pct < 90 )); then
     echo colour3   # yellow
   else
     echo colour1   # red

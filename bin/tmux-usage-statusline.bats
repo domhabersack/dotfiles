@@ -75,9 +75,9 @@ visible() {
 }
 
 @test "draws the marker in the default color and the cells in the severity color" {
-  cache 60 $((5 * HOUR / 2)) 0 $((7 * DAY))
+  cache 75 $((5 * HOUR / 2)) 0 $((7 * DAY))
   run "$SCRIPT"
-  [[ "$output" == *"#[fg=colour3]█████#[default]│#[fg=colour3]█░░░░#[default] 60%"* ]]
+  [[ "$output" == *"#[fg=colour3]█████#[default]│#[fg=colour3]███░░#[default] 75%"* ]]
 }
 
 @test "shows no 5h bar or marker once the 5h window has reset" {
@@ -98,4 +98,13 @@ visible() {
   visible_medium() { "$SCRIPT" --medium | sed 's/#\[[^]]*\]//g'; }
   run visible_medium
   [ "$output" = "no current session · █████│░░░░░ 50% Wed 1:30pm" ]
+}
+
+@test "turns yellow at 70% and red at 90%" {
+  for expected in "69 colour2" "70 colour3" "89 colour3" "90 colour1"; do
+    cache "${expected% *}" $((5 * HOUR / 2)) 0 $((7 * DAY))
+    run "$SCRIPT"
+    # `|| return 1`: bash 3.2 (macOS) doesn't stop on a failing [[ ]] mid-test
+    [[ "$output" == "5h #[fg=${expected#* }]"* ]] || return 1
+  done
 }
