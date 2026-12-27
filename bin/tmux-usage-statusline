@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Prints the account-wide Claude quota for a tmux status line, e.g.:
-#   5h (10:20pm) ██░░░│░░░░░ 19% · 7d (Wed 8pm) ████│█░░░░░ 44%
+#   5h ██░░░│░░░░░ 19% 10:20pm · 7d ████│█░░░░░ 44% Wed 8pm
 #
-# With --medium, for narrow clients, the reset times replace the 5h/7d labels:
+# With --medium, for narrow clients, the 5h/7d labels are left out:
 #   ██░░░│░░░░░ 19% 10:20pm · ████│█░░░░░ 44% Wed 8pm
 #
 # Renders in choose-tree's session row (see README, "setting up the claude
@@ -92,11 +92,8 @@ now=$(date +%s)
 
 # One quota clause. $1=label $2=reset time as text $3=used% $4=reset $5=window
 clause() {
-  if $is_medium; then
-    printf '%s %s%% %s' "$(bar "$3" "$4" "$5")" "$3" "$2"
-  else
-    printf '%s (%s) %s %s%%' "$1" "$2" "$(bar "$3" "$4" "$5")" "$3"
-  fi
+  $is_medium || printf '%s ' "$1"
+  printf '%s %s%% %s' "$(bar "$3" "$4" "$5")" "$3" "$2"
 }
 
 # Renders one provider's quota from a cache file shaped like

@@ -46,32 +46,32 @@ visible() {
 @test "marks the middle of the bar halfway through each window" {
   cache 20 $((5 * HOUR / 2)) 70 $((7 * DAY / 2))
   run visible
-  [ "$output" = "5h (1:30pm) ██░░░│░░░░░ 20% · 7d (Wed 1:30pm) █████│██░░░ 70%" ]
+  [ "$output" = "5h ██░░░│░░░░░ 20% 1:30pm · 7d █████│██░░░ 70% Wed 1:30pm" ]
 }
 
 @test "marks the start of the bar when a window has just begun" {
   cache 0 $((5 * HOUR)) 0 $((7 * DAY))
   run visible
-  [ "$output" = "5h (1:30pm) │░░░░░░░░░░ 0% · 7d (Wed 1:30pm) │░░░░░░░░░░ 0%" ]
+  [ "$output" = "5h │░░░░░░░░░░ 0% 1:30pm · 7d │░░░░░░░░░░ 0% Wed 1:30pm" ]
 }
 
 @test "marks the end of the bar when a window is about to reset" {
   cache 100 0 30 0
   run visible
-  [ "$output" = "5h (1:30pm) ██████████│ 100% · 7d (Wed 1:30pm) ███░░░░░░░│ 30%" ]
+  [ "$output" = "5h ██████████│ 100% 1:30pm · 7d ███░░░░░░░│ 30% Wed 1:30pm" ]
 }
 
 @test "never shows usage past the marker while it is below the pace" {
   # 41% used, 44% of the 5h window elapsed
   cache 41 $((5 * HOUR * 56 / 100)) 0 $((7 * DAY))
   run visible
-  [[ "$output" == "5h (1:30pm) █████│░░░░░ 41%"* ]]
+  [[ "$output" == "5h █████│░░░░░ 41% 1:30pm"* ]]
 }
 
 @test "keeps the marker inside the bar when a reset is further away than the window" {
   cache 10 $((6 * HOUR)) 10 $((8 * DAY))
   run visible
-  [ "$output" = "5h (1:30pm) │█░░░░░░░░░ 10% · 7d (Wed 1:30pm) │█░░░░░░░░░ 10%" ]
+  [ "$output" = "5h │█░░░░░░░░░ 10% 1:30pm · 7d │█░░░░░░░░░ 10% Wed 1:30pm" ]
 }
 
 @test "draws the marker in the default color and the cells in the severity color" {
@@ -83,10 +83,10 @@ visible() {
 @test "shows no 5h bar or marker once the 5h window has reset" {
   cache 20 -60 50 $((7 * DAY / 2))
   run visible
-  [ "$output" = "no current session · 7d (Wed 1:30pm) █████│░░░░░ 50%" ]
+  [ "$output" = "no current session · 7d █████│░░░░░ 50% Wed 1:30pm" ]
 }
 
-@test "replaces the labels with the reset times with --medium" {
+@test "leaves out the labels with --medium" {
   cache 20 $((5 * HOUR / 2)) 70 $((7 * DAY / 2))
   visible_medium() { "$SCRIPT" --medium | sed 's/#\[[^]]*\]//g'; }
   run visible_medium

@@ -139,7 +139,7 @@ command already renders for its own per-turn display.
 Each tool’s quota is shown only if its CLI (`claude`, `codex`) is installed, on
 `PATH`, in `~/.local/bin`, or in mise’s shims. With both installed, the groups
 are prefixed with the tool’s name and joined by ` | `, as
-`claude 5h (…) ██░░░│░░░░░ 19% · 7d (…) … | codex 5h (…) ██░░░│░░░░░ 24% · …`;
+`claude 5h ██░░░│░░░░░ 19% … · 7d … | codex 5h ██░░░│░░░░░ 24% … · …`;
 with one, it appears without a prefix. For Codex nothing needs configuring:
 `tmux-usage-statusline` renders `~/.cache/tmux-codex-usage.json` and, once that
 is older than five minutes, starts `bin/tmux-codex-usage-refresh` in the
@@ -281,8 +281,8 @@ quota, and repo-wide health on up to three stacked rows:
    shrink to the oldest one and a count (`🔔 skills +1`), and then the branch is
    cut short with a `…`.
 2. **Usage** (`@usage`) — the account-wide quota described above. It's one value for every window, updated after each Claude Code
-   turn and once a minute (`bin/tmux-usage-status`, `-watch`). Clients under 65
-   columns get a shorter version, with the reset times in place of the labels:
+   turn and once a minute (`bin/tmux-usage-status`, `-watch`). Clients under 61
+   columns get a shorter version, without the labels:
    `██░░░│░░░░░ 19% 10:20pm · ████│█░░░░░ 44% Wed 8pm`.
 3. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
    Dependabot-vulnerability *counts* across the whole repo, kept off the name so
@@ -299,7 +299,7 @@ pane is in, e.g.:
 
 ```
 ─ dotfiles feat/foo ───────────────────── 🔔 skills · api
-5h (10:20pm) ██░░░│░░░░░ 19% · 7d (Wed 8pm) ████│█░░░░░ 44%
+5h ██░░░│░░░░░ 19% 10:20pm · 7d ████│█░░░░░ 44% Wed 8pm
 3 PRs · 5 vulnerabilities █████
 ```
 
