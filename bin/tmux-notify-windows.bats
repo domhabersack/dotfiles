@@ -4,8 +4,16 @@
 SCRIPT="$BATS_TEST_DIRNAME/tmux-notify-windows"
 
 setup() {
+  export HOME="$BATS_TEST_TMPDIR/home"
   export MOCK_DIR="$BATS_TEST_TMPDIR/mock"
-  mkdir -p "$MOCK_DIR/bin"
+  mkdir -p "$HOME/.dotfiles/bin" "$MOCK_DIR/bin"
+
+  # Stub the bar resize: just prove it was reached.
+  cat > "$HOME/.dotfiles/bin/tmux-status-rows" <<EOF
+#!/bin/sh
+: > "$MOCK_DIR/resized"
+EOF
+  chmod +x "$HOME/.dotfiles/bin/tmux-status-rows"
 
   # Mock tmux: serves canned list-sessions / list-windows output from windows
   # this test adds, tracks each window's @bell_at in its own bellat_<id> file
@@ -184,4 +192,12 @@ captured_for() {
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   [ "$(captured_for work)" = "$(printf '#[fg=colour1]🔔 #[range=user|@1]ewi-service#[fg=colour240]◀#[bg=colour240]#[fg=colour255] fix-loop #[bg=default]#[fg=colour1]#[norange]#[default]')" ]
+}
+
+@test "resizes the bar, since a bell can add or remove the branch row" {
+  echo main > "$MOCK_DIR/sessions"
+  add_window main @1 1 "" api
+  run "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ -e "$MOCK_DIR/resized" ]
 }

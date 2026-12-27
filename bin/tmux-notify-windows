@@ -74,6 +74,9 @@ tmux list-sessions -F '#{session_name}' 2>/dev/null | while IFS= read -r sess; d
   fi
 done
 
+# Outside a git repo, the row the bells sit on only exists while there are any.
+~/.dotfiles/bin/tmux-status-rows 2>/dev/null || true
+
 # Repaint so a freshly-set indicator shows immediately, not on the next tick.
 # `|| true` so a run with no client attached (nothing to repaint) doesn't fail
 # the script under `set -e`.

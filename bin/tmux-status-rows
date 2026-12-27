@@ -1,14 +1,19 @@
 #!/bin/sh
 # Sizes the status bar to what's actually on it, so there's never an empty
-# trailing row. Two independent content rows can appear or disappear:
+# trailing row. The rule with the window name (status-format[0]) always shows;
+# below it, three content rows can appear or disappear:
+#   branch     — the active window's branch or worktree on the left, pending
+#                bells on the right (status-format[1]); empty in a window
+#                outside a git repo while no bell is pending
 #   @branch_pr — the active window's branch PR status (status-format[2] when
 #                present); see bin/tmux-branch-pr
 #   @repo_pr   — the active repo's PR/vulnerability health; see bin/tmux-repo-pr
-# The separator (status-format[0]) and the name+branch row (status-format[1])
-# always show. So the bar is:
-#   2 rows — neither content row has anything
-#   3 rows — exactly one of them does
-#   4 rows — both do
+# The two PR rows only exist in a repo, so they never show without the branch
+# row above them. So the bar is:
+#   1 row  — nothing but the rule
+#   2 rows — the branch row
+#   3 rows — the branch row and one of the PR rows
+#   4 rows — everything
 # The PR row sits above the health row; when there's no PR row, the health row
 # slides up into status-format[2]. That row-slot juggling is done by the
 # #{?@branch_pr,...} conditionals in tmux.conf's status-format; here we only set
@@ -21,10 +26,11 @@
 # state is owned by the pane-mode-changed hook (choose-tree zooms full-screen);
 # this bails out then rather than fighting it back on.
 #
-# Driven by every event that changes @branch_pr / @repo_pr or which window is
-# active: called from the tail of bin/tmux-branch-pr and bin/tmux-repo-pr (which
-# themselves run on window/pane switches, new windows, and the background
-# tickers) and from pane-mode-changed when leaving a mode.
+# Driven by every event that changes one of those values or which window is
+# active: called from the tail of bin/tmux-branch-pr, bin/tmux-repo-pr,
+# bin/tmux-git-branch-windows and bin/tmux-notify-windows (which themselves run
+# on window/pane switches, new windows, bells, and the background tickers) and
+# from pane-mode-changed when leaving a mode.
 set -eu
 
 # The most-recently-active attached client is the one the single global bar is
@@ -35,15 +41,21 @@ client=$(tmux list-clients -F '#{client_activity} #{client_name}' 2>/dev/null \
 [ -n "$client" ] || exit 0
 
 # -c evaluates the formats against that client's current window/active pane, so
-# @branch_pr / @repo_pr (window options) and pane_mode (a pane property) all
-# refer to what the bar is showing.
+# @git_branch / @branch_pr / @repo_pr (window options), status-right (a session
+# option) and pane_mode (a pane property) all refer to what the bar is showing.
 mode=$(tmux display-message -p -c "$client" '#{pane_mode}' 2>/dev/null) || exit 0
 [ "$mode" = tree-mode ] && exit 0
 
 branch_pr=$(tmux display-message -p -c "$client" '#{@branch_pr}' 2>/dev/null) || exit 0
 repo_pr=$(tmux display-message -p -c "$client" '#{@repo_pr}' 2>/dev/null) || exit 0
+git_branch=$(tmux display-message -p -c "$client" '#{@git_branch}' 2>/dev/null) || exit 0
+bells=$(tmux display-message -p -c "$client" '#{status-right}' 2>/dev/null) || exit 0
 
-rows=2
-[ -n "$branch_pr" ] && rows=$(( rows + 1 ))
-[ -n "$repo_pr" ] && rows=$(( rows + 1 ))
+# tmux spells a one-row bar "on"; `set status 1` is an error.
+rows=on
+if [ -n "$git_branch$bells$branch_pr$repo_pr" ]; then
+  rows=2
+  [ -n "$branch_pr" ] && rows=$(( rows + 1 ))
+  [ -n "$repo_pr" ] && rows=$(( rows + 1 ))
+fi
 tmux set -g status "$rows"

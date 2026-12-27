@@ -3,8 +3,8 @@
 # window's @repo_pr option, shown on the bottom status row (status-format[2]):
 #   3 PRs · 5 vulnerabilities (2 critical, 1 high, 2 medium)
 #   no PRs · no known vulnerabilities
-# The repo name and branch are NOT included here — they render on the row above
-# (status-format[1], from window_name + @git_branch), so this stays health-only.
+# The window name and branch are NOT included here — they render on the rows
+# above (status-format[0] and [1]), so this stays health-only.
 #
 # Mirrors ~/Developer/mission-status's line format and severity color scheme
 # (see bin/tmux-repo-pr-fetch for the exact classification/dedup rules),
@@ -34,7 +34,7 @@ command -v gh >/dev/null 2>&1 || {
   tmux list-windows -a -F '#{window_id}' | while read -r wid; do
     tmux set-window-option -t "$wid" @repo_pr ''
   done
-  # Every @repo_pr is now empty, so the bottom row is always blank — drop to 2.
+  # Every @repo_pr is now empty, so the bottom row is always blank — drop it.
   ~/.dotfiles/bin/tmux-status-rows 2>/dev/null || true
   exit 0
 }
@@ -74,9 +74,8 @@ while read -r attached active wid path; do
   cache_file="$CACHE_DIR/$safe.json"
 
   # @repo_pr holds ONLY the PR/vulnerability health, rendered on its own status
-  # row (status-format[2]); the repo name and branch sit on the row above it
-  # (status-format[1], sourced from window_name + @git_branch), so nothing here
-  # repeats them.
+  # row (status-format[2]); the window name and branch sit on the rows above
+  # it (status-format[0] and [1]), so nothing here repeats them.
   if [ ! -f "$cache_file" ]; then
     tmux set-window-option -t "$wid" @repo_pr "#[fg=colour4]…#[default]"
     nohup ~/.dotfiles/bin/tmux-repo-pr-fetch "$repo" >/dev/null 2>&1 &
@@ -139,9 +138,9 @@ while read -r attached active wid path; do
     vuln_part='#[fg=colour214]dependabot not enabled#[default]'
   fi
 
-  # Just the health, no name/branch prefix (those live on the row above). Empty
+  # Just the health, no name/branch prefix (those live on the rows above). Empty
   # when both halves errored — commonly a repo this account can't read PRs/alerts
-  # on — leaving the bottom row blank while the name+branch row above still shows.
+  # on — leaving the bottom row out while the name and branch rows still show.
   rendered="${pr_part}${pr_part:+${vuln_part:+ · }}${vuln_part}"
   tmux set-window-option -t "$wid" @repo_pr "$rendered"
 

@@ -240,7 +240,7 @@ active pane’s path, refreshed on window create/rename/select and by
 bar, the label is rendered at display time and is **not** part of the
 window name, so it never affects sorting or coloring. The `main`
 suppression is scoped to this choose-tree format only: the same
-`@git_branch` also drives the active window’s name row on the status bar
+`@git_branch` also drives the active window’s branch row on the status bar
 (see below), which still shows the branch **including** `main` -- so “which
 branch is main on” is always a glance away, and a repo with no remote
 (where the PR/vulnerability line is empty) still gets its branch there.
@@ -272,17 +272,18 @@ out and not yet cleaned up with `git worktree remove` -- counting a
 cleaned up yet” case this marker exists to surface.
 
 The status bar carries the active window's identity, the open PR for its
-branch, and repo-wide health on up to four stacked rows (below the horizontal
-rule):
+branch, and repo-wide health on up to four stacked rows:
 
-1. **Name + branch** (`status-format[1]`, from `window_name` + `@git_branch`) —
-   always present; the window name plus, in a git repo, its branch.
-2. **Branch PR** (`status-format[2]`, from `@branch_pr`) — the open pull request
+1. **Window name** (`status-format[0]`, from `window_name`) — always present; set
+   into the horizontal rule, one bar from the left.
+2. **Branch** (`status-format[1]`, from `@git_branch`) — in a git repo, its
+   branch; on the right, the windows with a pending bell.
+3. **Branch PR** (`status-format[2]`, from `@branch_pr`) — the open pull request
    whose head *is* the current branch, if one exists: its number,
    checks, review state, and unresolved conversations. This is "open work"
    visibility — the state of the PR the window in front of you is producing. The
    `PR #42` (or `PR #42 (draft)`) part of the row is a click target — see below.
-3. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
+4. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
    Dependabot-vulnerability *counts* across the whole repo, kept off the name so
    it doesn't crowd it. The `N PRs` part is a click target too, whenever
    there's at least one open PR.
@@ -299,16 +300,18 @@ has something; the branch-PR row sits above the health row, so when there's no
 PR the health row slides up. For whichever repo the active pane is in, e.g.:
 
 ```
-dotfiles feat/foo
+─ dotfiles ─────────────────────────────────────────────
+feat/foo
 PR #42 · all checks have passed · approved · 2 unresolved
 3 PRs · 5 vulnerabilities (2 critical, 1 high, 2 medium)
 ```
 
-`bin/tmux-status-rows` sizes the bar to exactly what's on it — two rows (rule +
-name) when neither content row has anything, three when one does, four when
-both — rather than leaving an empty trailing line. It's called from the tail of
-`bin/tmux-branch-pr` and `bin/tmux-repo-pr` (so it re-evaluates on every
-window/pane switch and cache update) and from the `pane-mode-changed` hook when
+`bin/tmux-status-rows` sizes the bar to exactly what's on it — just the rule
+in a window outside a git repo with no bell pending, two rows with a branch or a
+bell, three with one of the PR rows, four with both — rather than leaving an
+empty trailing line. It's called from the tail of `bin/tmux-branch-pr`,
+`bin/tmux-repo-pr`, `bin/tmux-git-branch-windows` and `bin/tmux-notify-windows`
+(so it re-evaluates on every window/pane switch, cache update and bell) and from the `pane-mode-changed` hook when
 leaving a mode; while a pane is in tree-mode (`prefix w`, zoomed full-screen)
 the bar is hidden entirely.
 

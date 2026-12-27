@@ -4,9 +4,9 @@
 # exists while there IS a PR for the branch:
 #   PR #42 · all checks have passed · approved · 2 unresolved
 # Empty (no row) when the active window isn't in a repo, its branch has no open
-# PR, or the data isn't readable. The window name and branch render on the row
-# ABOVE this (status-format[1], from window_name + @git_branch), so this stays
-# PR-status-only and never repeats them.
+# PR, or the data isn't readable. The branch renders on the row ABOVE this
+# (status-format[1], from @git_branch), so this stays PR-status-only and never
+# repeats it.
 #
 # This is BRANCH-scoped "open work" visibility — the state of the PR the window
 # in front of you is producing — and is a separate axis from bin/tmux-repo-pr,
