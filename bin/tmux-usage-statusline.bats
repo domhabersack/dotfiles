@@ -85,3 +85,17 @@ visible() {
   run visible
   [ "$output" = "no current session · 7d (Wed 1:30pm) █████│░░░░░ 50%" ]
 }
+
+@test "replaces the labels with the reset times with --medium" {
+  cache 20 $((5 * HOUR / 2)) 70 $((7 * DAY / 2))
+  visible_medium() { "$SCRIPT" --medium | sed 's/#\[[^]]*\]//g'; }
+  run visible_medium
+  [ "$output" = "██░░░│░░░░░ 20% 1:30pm · █████│██░░░ 70% Wed 1:30pm" ]
+}
+
+@test "says there is no current session with --medium too" {
+  cache 20 -60 50 $((7 * DAY / 2))
+  visible_medium() { "$SCRIPT" --medium | sed 's/#\[[^]]*\]//g'; }
+  run visible_medium
+  [ "$output" = "no current session · █████│░░░░░ 50% Wed 1:30pm" ]
+}

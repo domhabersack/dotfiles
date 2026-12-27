@@ -281,7 +281,9 @@ quota, and repo-wide health on up to three stacked rows:
    shrink to the oldest one and a count (`🔔 skills +1`), and then the branch is
    cut short with a `…`.
 2. **Usage** (`@usage`) — the account-wide quota described above. It's one value for every window, updated after each Claude Code
-   turn and once a minute (`bin/tmux-usage-status`, `-watch`).
+   turn and once a minute (`bin/tmux-usage-status`, `-watch`). Clients under 65
+   columns get a shorter version, with the reset times in place of the labels:
+   `██░░░│░░░░░ 19% 10:20pm · ████│█░░░░░ 44% Wed 8pm`.
 3. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
    Dependabot-vulnerability *counts* across the whole repo, kept off the name so
    it doesn't crowd it. The `N PRs` part is a click target, whenever
