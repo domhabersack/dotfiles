@@ -5,7 +5,10 @@
 # With --medium, for narrow clients, the 5h/7d labels are left out:
 #   ██░░░│░░░░░ 19% 10:20pm · ████│█░░░░░ 44% Wed 8pm
 #
-# Renders in choose-tree's session row (see README, "setting up the claude
+# With --weekly, for choose-tree's session row, only the 7d clause is shown, and
+# a tool without a current 7d window is left out.
+#
+# bin/tmux-usage-status puts all three where they're shown (see README, "setting up the claude
 # usage script"); labels are kept short ("5h"/"7d", no day-name on the 5h
 # reset) since even a 10-element bar per quota makes the row wide on a
 # mobile SSH screen. Each bar is a 10-element meter, one
@@ -30,8 +33,7 @@
 # five minutes, starts that refresher detached for the next redraw.
 set -euo pipefail
 
-is_medium=false
-[ "${1:-}" = --medium ] && is_medium=true
+mode=${1:-}
 
 CACHE="$HOME/.claude/.usage-cache.json"
 CODEX_CACHE="$HOME/.cache/tmux-codex-usage.json"
@@ -92,7 +94,7 @@ now=$(date +%s)
 
 # One quota clause. $1=label $2=reset time as text $3=used% $4=reset $5=window
 clause() {
-  $is_medium || printf '%s ' "$1"
+  [ "$mode" = --medium ] || printf '%s ' "$1"
   printf '%s %s%% %s' "$(bar "$3" "$4" "$5")" "$3" "$2"
 }
 
@@ -108,6 +110,11 @@ render_quota() {
   )
   s_pct=$(printf '%.0f' "$s_pct")
   w_pct=$(printf '%.0f' "$w_pct")
+
+  if [ "$mode" = --weekly ]; then
+    (( now > w_reset )) || clause 7d "$(fmt_date "$w_reset")" "$w_pct" "$w_reset" "$SEVEN_DAYS"
+    return
+  fi
 
   if (( now > s_reset )); then
     line="no current session"
@@ -144,7 +151,8 @@ fi
 groups=()
 
 if $is_claude_installed && [ -f "$CACHE" ]; then
-  groups+=("${claude_prefix}$(render_quota "$CACHE")")
+  quota=$(render_quota "$CACHE")
+  [ -z "$quota" ] || groups+=("$claude_prefix$quota")
 fi
 
 if $is_codex_installed; then
@@ -156,7 +164,8 @@ if $is_codex_installed; then
   fi
 
   if [ -f "$CODEX_CACHE" ]; then
-    groups+=("${codex_prefix}$(render_quota "$CODEX_CACHE")")
+    quota=$(render_quota "$CODEX_CACHE")
+    [ -z "$quota" ] || groups+=("$codex_prefix$quota")
   fi
 fi
 
