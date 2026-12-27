@@ -57,8 +57,7 @@ cache_field() {
 write_response() {
   printf '%s' "$1" | jq -c '
     {
-      number:1, additions:0, deletions:0, changedFiles:0,
-      isDraft:false, reviewDecision:null, isCrossRepository:false,
+      number:1, isDraft:false, reviewDecision:null, isCrossRepository:false,
       reviewThreads:{nodes:[]},
       commits:{nodes:[{commit:{statusCheckRollup:null}}]}
     } * . |
@@ -94,10 +93,10 @@ write_response() {
   cat > "$MOCK_DIR/graphql_response" <<'EOF'
 {"data":{"repository":{"pullRequests":{"nodes":[
   {
-    "number":42,"additions":100,"deletions":5,"changedFiles":7,
+    "number":42,
     "isDraft":false,"reviewDecision":"APPROVED","isCrossRepository":false,
     "reviewThreads":{"nodes":[{"isResolved":false},{"isResolved":true},{"isResolved":false}]},
-    "commits":{"totalCount":8,"nodes":[{"commit":{"statusCheckRollup":{
+    "commits":{"nodes":[{"commit":{"statusCheckRollup":{
       "state":"FAILURE",
       "contexts":{"totalCount":9,"nodes":[
         {"__typename":"CheckRun","conclusion":"SUCCESS","status":"COMPLETED"},
@@ -118,7 +117,6 @@ EOF
   [ "$status" -eq 0 ]
   [ "$(cache_field has)" = "true" ]
   [ "$(cache_field number)" = "42" ]
-  [ "$(cache_field commits)" = "8" ]
   [ "$(cache_field checks_state)" = "FAILURE" ]
   [ "$(cache_field checks_total)" = "9" ]
   # passed: SUCCESS + NEUTRAL (CheckRun) + SUCCESS (StatusContext) = 3
@@ -157,10 +155,10 @@ EOF
 @test "picks the same-repo PR over a fork PR sharing the branch name" {
   cat > "$MOCK_DIR/graphql_response" <<'EOF'
 {"data":{"repository":{"pullRequests":{"nodes":[
-  {"number":99,"additions":0,"deletions":0,"changedFiles":0,"isDraft":false,
+  {"number":99,"isDraft":false,
    "reviewDecision":null,"isCrossRepository":true,
    "reviewThreads":{"nodes":[]},"commits":{"nodes":[{"commit":{"statusCheckRollup":null}}]}},
-  {"number":50,"additions":0,"deletions":0,"changedFiles":0,"isDraft":false,
+  {"number":50,"isDraft":false,
    "reviewDecision":null,"isCrossRepository":false,
    "reviewThreads":{"nodes":[]},"commits":{"nodes":[{"commit":{"statusCheckRollup":null}}]}}
 ]}}}}

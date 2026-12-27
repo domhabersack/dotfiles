@@ -137,25 +137,25 @@ write_cache() {
   [ "$(captured_for '@1')" = "" ]
 }
 
-@test "renders number, diff size, passing checks, approval, and unresolved count" {
+@test "renders number, passing checks, approval, and unresolved count" {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   make_repo "$BATS_TEST_TMPDIR/repo"
   write_cache example-owner/example-repo main \
-    '{"status":"ok","has":true,"number":42,"commits":12,"additions":120,"deletions":30,"changed":3,"draft":false,"review":"APPROVED","checks_state":"SUCCESS","checks_total":4,"checks_skipped":0,"unresolved":2,"fetched_at":0}'
+    '{"status":"ok","has":true,"number":42,"draft":false,"review":"APPROVED","checks_state":"SUCCESS","checks_total":4,"checks_skipped":0,"unresolved":2,"fetched_at":0}'
   run "$SCRIPT"
   [ "$status" -eq 0 ]
-  expected=$(printf '#[range=user|branch_pr]PR ##42#[norange] · 12 commits · 3 files · #[fg=colour2]+120#[default] #[fg=colour1]-30#[default] · #[fg=colour2]all checks have passed#[default] · #[fg=colour2]approved#[default] · #[fg=colour3]2 unresolved#[default]')
+  expected=$(printf '#[range=user|branch_pr]PR ##42#[norange] · #[fg=colour2]all checks have passed#[default] · #[fg=colour2]approved#[default] · #[fg=colour3]2 unresolved#[default]')
   [ "$(captured_for '@1')" = "$expected" ]
 }
 
-@test "singularizes 'commit' and 'file' and omits the unresolved segment at zero" {
+@test "omits the unresolved segment at zero" {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   make_repo "$BATS_TEST_TMPDIR/repo"
   write_cache example-owner/example-repo main \
-    '{"status":"ok","has":true,"number":7,"commits":1,"additions":5,"deletions":0,"changed":1,"draft":false,"review":"","checks_state":"SUCCESS","checks_total":1,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
+    '{"status":"ok","has":true,"number":7,"draft":false,"review":"","checks_state":"SUCCESS","checks_total":1,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
   run "$SCRIPT"
   [ "$status" -eq 0 ]
-  expected=$(printf '#[range=user|branch_pr]PR ##7#[norange] · 1 commit · 1 file · #[fg=colour2]+5#[default] #[fg=colour1]-0#[default] · #[fg=colour2]all checks have passed#[default]')
+  expected=$(printf '#[range=user|branch_pr]PR ##7#[norange] · #[fg=colour2]all checks have passed#[default]')
   [ "$(captured_for '@1')" = "$expected" ]
 }
 
@@ -163,7 +163,7 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   make_repo "$BATS_TEST_TMPDIR/repo"
   write_cache example-owner/example-repo main \
-    '{"status":"ok","has":true,"number":9,"additions":1,"deletions":1,"changed":1,"draft":false,"review":"","checks_state":"FAILURE","checks_total":3,"checks_failed":2,"checks_pending":0,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
+    '{"status":"ok","has":true,"number":9,"draft":false,"review":"","checks_state":"FAILURE","checks_total":3,"checks_failed":2,"checks_pending":0,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   case "$(captured_for '@1')" in
@@ -176,7 +176,7 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   make_repo "$BATS_TEST_TMPDIR/repo"
   write_cache example-owner/example-repo main \
-    '{"status":"ok","has":true,"number":9,"additions":1,"deletions":1,"changed":1,"draft":false,"review":"","checks_state":"FAILURE","checks_total":3,"checks_failed":1,"checks_pending":2,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
+    '{"status":"ok","has":true,"number":9,"draft":false,"review":"","checks_state":"FAILURE","checks_total":3,"checks_failed":1,"checks_pending":2,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   case "$(captured_for '@1')" in
@@ -189,7 +189,7 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   make_repo "$BATS_TEST_TMPDIR/repo"
   write_cache example-owner/example-repo main \
-    '{"status":"ok","has":true,"number":9,"additions":1,"deletions":1,"changed":1,"draft":false,"review":"","checks_state":"PENDING","checks_total":2,"checks_failed":0,"checks_pending":2,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
+    '{"status":"ok","has":true,"number":9,"draft":false,"review":"","checks_state":"PENDING","checks_total":2,"checks_failed":0,"checks_pending":2,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   case "$(captured_for '@1')" in
@@ -202,7 +202,7 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   make_repo "$BATS_TEST_TMPDIR/repo"
   write_cache example-owner/example-repo main \
-    '{"status":"ok","has":true,"number":9,"additions":1,"deletions":1,"changed":1,"draft":true,"review":"APPROVED","checks_state":"SUCCESS","checks_total":1,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
+    '{"status":"ok","has":true,"number":9,"draft":true,"review":"APPROVED","checks_state":"SUCCESS","checks_total":1,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   out="$(captured_for '@1')"
@@ -214,7 +214,7 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   make_repo "$BATS_TEST_TMPDIR/repo"
   write_cache example-owner/example-repo main \
-    '{"status":"ok","has":true,"number":9,"additions":1,"deletions":1,"changed":1,"draft":false,"review":"CHANGES_REQUESTED","checks_state":"SUCCESS","checks_total":1,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
+    '{"status":"ok","has":true,"number":9,"draft":false,"review":"CHANGES_REQUESTED","checks_state":"SUCCESS","checks_total":1,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   case "$(captured_for '@1')" in
@@ -227,10 +227,10 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   make_repo "$BATS_TEST_TMPDIR/repo"
   write_cache example-owner/example-repo main \
-    '{"status":"ok","has":true,"number":9,"commits":4,"additions":1,"deletions":1,"changed":1,"draft":false,"review":"REVIEW_REQUIRED","checks_state":"SUCCESS","checks_total":3,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
+    '{"status":"ok","has":true,"number":9,"draft":false,"review":"REVIEW_REQUIRED","checks_state":"SUCCESS","checks_total":3,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
   run "$SCRIPT"
   [ "$status" -eq 0 ]
-  expected=$(printf '#[range=user|branch_pr]PR ##9#[norange] · 4 commits · 1 file · #[fg=colour2]+1#[default] #[fg=colour1]-1#[default] · #[fg=colour2]all checks have passed#[default]')
+  expected=$(printf '#[range=user|branch_pr]PR ##9#[norange] · #[fg=colour2]all checks have passed#[default]')
   [ "$(captured_for '@1')" = "$expected" ]
 }
 
@@ -238,7 +238,7 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   make_repo "$BATS_TEST_TMPDIR/repo"
   write_cache example-owner/example-repo main \
-    '{"status":"ok","has":true,"number":9,"additions":1,"deletions":1,"changed":1,"draft":false,"review":"","checks_state":"","checks_total":0,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
+    '{"status":"ok","has":true,"number":9,"draft":false,"review":"","checks_state":"","checks_total":0,"checks_skipped":0,"unresolved":0,"fetched_at":0}'
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   case "$(captured_for '@1')" in
@@ -251,7 +251,7 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   make_repo "$BATS_TEST_TMPDIR/repo"
   write_cache example-owner/example-repo main \
-    '{"status":"ok","has":true,"number":9,"additions":1,"deletions":1,"changed":1,"draft":false,"review":"","checks_state":"SUCCESS","checks_total":3,"checks_skipped":1,"unresolved":0,"fetched_at":0}'
+    '{"status":"ok","has":true,"number":9,"draft":false,"review":"","checks_state":"SUCCESS","checks_total":3,"checks_skipped":1,"unresolved":0,"fetched_at":0}'
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   case "$(captured_for '@1')" in
@@ -264,7 +264,7 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   make_repo "$BATS_TEST_TMPDIR/repo"
   write_cache example-owner/example-repo main \
-    '{"status":"ok","has":true,"number":9,"additions":1,"deletions":1,"changed":1,"draft":false,"review":"","checks_state":"SUCCESS","checks_total":2,"checks_skipped":2,"unresolved":0,"fetched_at":0}'
+    '{"status":"ok","has":true,"number":9,"draft":false,"review":"","checks_state":"SUCCESS","checks_total":2,"checks_skipped":2,"unresolved":0,"fetched_at":0}'
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   case "$(captured_for '@1')" in

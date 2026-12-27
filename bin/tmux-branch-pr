@@ -2,7 +2,7 @@
 # Renders the active window's branch pull-request status into that window's
 # @branch_pr option, shown on its own status row (status-format[2]) that only
 # exists while there IS a PR for the branch:
-#   PR #42 · 3 files · +120 -30 · checks ✓ · approved · 2 unresolved
+#   PR #42 · all checks have passed · approved · 2 unresolved
 # Empty (no row) when the active window isn't in a repo, its branch has no open
 # PR, or the data isn't readable. The window name and branch render on the row
 # ABOVE this (status-format[1], from window_name + @git_branch), so this stays
@@ -89,10 +89,6 @@ while read -r attached active wid path; do
     [ (.status // "error"),
       (.has // false),
       (.number // 0),
-      (.commits // 0),
-      (.additions // 0),
-      (.deletions // 0),
-      (.changed // 0),
       (.draft // false),
       ((.review // "") | if . == "" then "-" else . end),
       ((.checks_state // "") | if . == "" then "-" else . end),
@@ -106,29 +102,20 @@ while read -r attached active wid path; do
   if [ -n "$line" ]; then
     # shellcheck disable=SC2086  # deliberate: split jq's space-joined fields into positional params
     set -- $line
-    status=$1; has=$2; number=$3; commits=$4; additions=$5; deletions=$6; changed=$7
-    draft=$8; review=$9
+    status=$1; has=$2; number=$3; draft=$4; review=$5
+    checks_state=$6; checks_total=$7; checks_skipped=$8; checks_failed=$9
     shift 9
-    checks_state=$1; checks_total=$2; checks_skipped=$3; checks_failed=$4; checks_pending=$5; unresolved=$6; fetched_at=$7
+    checks_pending=$1; unresolved=$2; fetched_at=$3
   else
-    status=error; has=false; number=0; commits=0; additions=0; deletions=0; changed=0
-    draft=false; review=-; checks_state=-; checks_total=0; checks_skipped=0
+    status=error; has=false; number=0; draft=false; review=-; checks_state=-; checks_total=0; checks_skipped=0
     checks_failed=0; checks_pending=0; unresolved=0; fetched_at=0
   fi
 
   rendered=''
   if [ "$status" = ok ] && [ "$has" = true ]; then
-    # Diff size: files changed, then colored +added / -deleted. "#" escaped as
-    # "##" so the E: re-expansion in status-format (see tmux.conf) yields a
-    # single literal "#" (e.g. "PR #42").
-    files_label=files
-    if [ "$changed" -eq 1 ]; then
-      # shellcheck disable=SC2209  # 'file' is a literal string here, not the file(1) command
-      files_label=file
-    fi
-    commits_label=commits
-    [ "$commits" -eq 1 ] && commits_label=commit
-    diff="#[fg=colour2]+$additions#[default] #[fg=colour1]-$deletions#[default]"
+    # "#" escaped as "##" so the E: re-expansion in status-format (see
+    # tmux.conf) yields a single literal "#" (e.g. "PR #42").
+    #
     # Only "PR #42 (draft)" is the click target (see bin/tmux-open-pr-link) —
     # the rest of the row is detail text, not a link, so range=user wraps just
     # this segment rather than the whole rendered line.
@@ -136,7 +123,7 @@ while read -r attached active wid path; do
     # A draft PR isn't up for review, so that's surfaced right next to the
     # number rather than as a separate segment later in the row.
     [ "$draft" = true ] && parts="$parts #[fg=colour244](draft)#[default]"
-    parts="$parts#[norange] · $commits $commits_label · $changed $files_label · $diff"
+    parts="$parts#[norange]"
 
     # Checks: GitHub's own merge-box wording, lowercased to match the bar's
     # style. A null rollup / zero contexts is "no checks" (none configured or

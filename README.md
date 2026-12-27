@@ -278,8 +278,8 @@ rule):
 1. **Name + branch** (`status-format[1]`, from `window_name` + `@git_branch`) —
    always present; the window name plus, in a git repo, its branch.
 2. **Branch PR** (`status-format[2]`, from `@branch_pr`) — the open pull request
-   whose head *is* the current branch, if one exists: its number, commit count,
-   diff size, checks, review state, and unresolved conversations. This is "open work"
+   whose head *is* the current branch, if one exists: its number,
+   checks, review state, and unresolved conversations. This is "open work"
    visibility — the state of the PR the window in front of you is producing. The
    `PR #42` (or `PR #42 (draft)`) part of the row is a click target — see below.
 3. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
@@ -300,7 +300,7 @@ PR the health row slides up. For whichever repo the active pane is in, e.g.:
 
 ```
 dotfiles feat/foo
-PR #42 · 12 commits · 3 files · +120 -30 · all checks have passed · approved · 2 unresolved
+PR #42 · all checks have passed · approved · 2 unresolved
 3 PRs (2 human, 1 bot) · 5 vulnerabilities (2 critical, 1 high, 2 medium)
 ```
 
@@ -322,9 +322,7 @@ merged or closed PR vanishes, since this is open-work visibility, not history �
 and a PR opened from a **fork** that happens to share your branch name is
 skipped (only a same-repo head counts as "the PR for this branch"), so a
 contributor's fork PR can't be mis-attributed to your window.
-Its segments: a pluralized **commit count** (`12 commits` / `1 commit`) and diff
-size (files changed, then colored `+added` (`colour2`, green) / `-deleted`
-(`colour1`, red)) size up the PR at a glance (a draft PR renders as `PR #42 (draft)`, the
+Its segments: the PR **number** (a draft PR renders as `PR #42 (draft)`, the
 `(draft)` tag sitting right next to the number rather than as a separate
 segment later in the row); **checks** roll up `statusCheckRollup`
 (GitHub's own merge of commit statuses and check runs), bucketing the
@@ -416,7 +414,7 @@ On first shell/editor start, plugins install themselves automatically:
 - `npm install -g ccusage` — Claude Code token/cost tracker. `prefix u` opens monthly cost/token totals for (up to) the last six months in a floating popup; `prefix y` opens a companion popup with the aggregated per-model cost/token distribution (cost in USD — ccusage has no other currency) for this month (to date) and last month, both tables at the same column width (`bin/tmux-ccusage-popup` and `bin/tmux-ccusage-models-popup`).
 - `brew install git-delta` — syntax-highlighted, line-level diffs for `git diff`/`git log`/`git show`; falls back to git's plain output if not installed.
 - `brew install bat` — colorized `cat`/man-page replacement; also powers the preview pane in fzf's Ctrl-T file picker.
-- [`gh`](https://cli.github.com) + `gh auth login` (and `jq`) — power the branch PR row (number, diff size, checks, review, unresolved conversations) and the per-repo open-PR and Dependabot-vulnerability counts on the status bar (see above); read-only, degrades to nothing without either.
+- [`gh`](https://cli.github.com) + `gh auth login` (and `jq`) — power the branch PR row (number, checks, review, unresolved conversations) and the per-repo open-PR and Dependabot-vulnerability counts on the status bar (see above); read-only, degrades to nothing without either.
 
 ## Contents
 
