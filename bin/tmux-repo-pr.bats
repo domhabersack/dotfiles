@@ -59,12 +59,12 @@ captured_for() {
 }
 
 write_cache() {
-  # write_cache <repo> <pr_status> <pr_total> <pr_human> <pr_bot> <vuln_status> <vuln_total> <critical> <high> <medium> <low> <unknown>
+  # write_cache <repo> <pr_status> <pr_total> <vuln_status> <vuln_total> <critical> <high> <medium> <low> <unknown>
   safe=$(printf '%s' "$1" | tr '/' '_')
   jq -n \
-    --arg pr_status "$2" --argjson pr_total "$3" --argjson pr_human "$4" --argjson pr_bot "$5" \
-    --arg vuln_status "$6" --argjson vuln_total "$7" --argjson critical "$8" --argjson high "$9" \
-    '{pr_status: $pr_status, pr_total: $pr_total, pr_human: $pr_human, pr_bot: $pr_bot,
+    --arg pr_status "$2" --argjson pr_total "$3" \
+    --arg vuln_status "$4" --argjson vuln_total "$5" --argjson critical "$6" --argjson high "$7" \
+    '{pr_status: $pr_status, pr_total: $pr_total,
       vuln_status: $vuln_status, vuln_total: $vuln_total, vuln_critical: $critical, vuln_high: $high,
       vuln_medium: 0, vuln_low: 0, vuln_unknown: 0, fetched_at: 0}' \
     > "$HOME/.cache/tmux-repo-pr/$safe.json"
@@ -134,44 +134,33 @@ write_cache() {
   [ "$(captured_for '@1')" = "$(printf '#[fg=colour4]…#[default]')" ]
 }
 
-@test "renders colored human/bot split only when both sides are non-zero" {
+@test "renders the open PR count as a click target" {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   git init -q "$BATS_TEST_TMPDIR/repo"
   git -C "$BATS_TEST_TMPDIR/repo" remote add origin https://github.com/example-owner/example-repo.git
-  write_cache example-owner/example-repo ok 3 2 1 ok 0 0 0
+  write_cache example-owner/example-repo ok 3 ok 0 0 0
   run "$SCRIPT"
   [ "$status" -eq 0 ]
-  expected=$(printf '#[range=user|repo_pr]#[bold]3 PRs#[nobold] (#[fg=colour6]2#[default] human, #[fg=colour6]1#[default] bot)#[norange] · no known vulnerabilities')
+  expected=$(printf '#[range=user|repo_pr]#[bold]3 PRs#[nobold]#[norange] · no known vulnerabilities')
   [ "$(captured_for '@1')" = "$expected" ]
 }
 
-@test "collapses an all-human PR set to a plain '(all human)' with no coloring" {
+@test "singularizes 'PR' for a single open PR" {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   git init -q "$BATS_TEST_TMPDIR/repo"
   git -C "$BATS_TEST_TMPDIR/repo" remote add origin https://github.com/example-owner/example-repo.git
-  write_cache example-owner/example-repo ok 1 1 0 ok 0 0 0
+  write_cache example-owner/example-repo ok 1 ok 0 0 0
   run "$SCRIPT"
   [ "$status" -eq 0 ]
-  expected=$(printf '#[range=user|repo_pr]#[bold]1 PR#[nobold] (all human)#[norange] · no known vulnerabilities')
+  expected=$(printf '#[range=user|repo_pr]#[bold]1 PR#[nobold]#[norange] · no known vulnerabilities')
   [ "$(captured_for '@1')" = "$expected" ]
 }
 
-@test "collapses an all-bot PR set to a plain '(all bot)' with no coloring" {
+@test "renders a plain 'no PRs' segment when there are no open PRs" {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   git init -q "$BATS_TEST_TMPDIR/repo"
   git -C "$BATS_TEST_TMPDIR/repo" remote add origin https://github.com/example-owner/example-repo.git
-  write_cache example-owner/example-repo ok 2 0 2 ok 0 0 0
-  run "$SCRIPT"
-  [ "$status" -eq 0 ]
-  expected=$(printf '#[range=user|repo_pr]#[bold]2 PRs#[nobold] (all bot)#[norange] · no known vulnerabilities')
-  [ "$(captured_for '@1')" = "$expected" ]
-}
-
-@test "renders a plain 'no PRs' segment without the human/bot split when there are no open PRs" {
-  add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
-  git init -q "$BATS_TEST_TMPDIR/repo"
-  git -C "$BATS_TEST_TMPDIR/repo" remote add origin https://github.com/example-owner/example-repo.git
-  write_cache example-owner/example-repo ok 0 0 0 ok 0 0 0
+  write_cache example-owner/example-repo ok 0 ok 0 0 0
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   expected=$(printf 'no PRs · no known vulnerabilities')
@@ -182,21 +171,21 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   git init -q "$BATS_TEST_TMPDIR/repo"
   git -C "$BATS_TEST_TMPDIR/repo" remote add origin https://github.com/example-owner/example-repo.git
-  write_cache example-owner/example-repo error 0 0 0 ok 0 0 0
+  write_cache example-owner/example-repo error 0 ok 0 0 0
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   expected=$(printf 'no known vulnerabilities')
   [ "$(captured_for '@1')" = "$expected" ]
 }
 
-@test "renders severity-ordered, colored vulnerability counts and skips zero buckets" {
+@test "renders one severity-ordered bar with a colored cell per vulnerability, skipping zero buckets" {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   git init -q "$BATS_TEST_TMPDIR/repo"
   git -C "$BATS_TEST_TMPDIR/repo" remote add origin https://github.com/example-owner/example-repo.git
-  write_cache example-owner/example-repo error 0 0 0 ok 3 2 1
+  write_cache example-owner/example-repo error 0 ok 3 2 1
   run "$SCRIPT"
   [ "$status" -eq 0 ]
-  expected=$(printf '#[bold]3 vulnerabilities#[nobold] (#[fg=colour196]2 critical#[default], #[fg=colour208]1 high#[default])')
+  expected=$(printf '#[bold]3 vulnerabilities#[nobold] #[fg=colour196]██#[default]#[fg=colour208]█#[default]')
   [ "$(captured_for '@1')" = "$expected" ]
 }
 
@@ -204,7 +193,7 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   git init -q "$BATS_TEST_TMPDIR/repo"
   git -C "$BATS_TEST_TMPDIR/repo" remote add origin https://github.com/example-owner/example-repo.git
-  write_cache example-owner/example-repo error 0 0 0 disabled 0 0 0
+  write_cache example-owner/example-repo error 0 disabled 0 0 0
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   expected=$(printf '#[fg=colour214]dependabot not enabled#[default]')
@@ -215,7 +204,7 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   git init -q "$BATS_TEST_TMPDIR/repo"
   git -C "$BATS_TEST_TMPDIR/repo" remote add origin https://github.com/example-owner/example-repo.git
-  write_cache example-owner/example-repo error 0 0 0 error 0 0 0
+  write_cache example-owner/example-repo error 0 error 0 0 0
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   [ "$(captured_for '@1')" = "" ]
@@ -225,7 +214,7 @@ write_cache() {
   add_window 1 1 @1 "$BATS_TEST_TMPDIR/repo"
   git init -q "$BATS_TEST_TMPDIR/repo"
   git -C "$BATS_TEST_TMPDIR/repo" remote add origin https://github.com/example-owner/example-repo.git
-  write_cache example-owner/example-repo ok 2 1 1 ok 1 0 1
+  write_cache example-owner/example-repo ok 2 ok 1 0 1
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   output_val="$(captured_for '@1')"

@@ -1,12 +1,12 @@
 #!/bin/sh
 # Renders each attached session's active window's repo health into that
-# window's @repo_pr option, shown on the bottom status row (status-format[2]):
-#   3 PRs (2 human, 1 bot) · 5 vulnerabilities (2 critical, 1 high, 2 medium)
+# window's @repo_pr option, shown on its own status row:
+#   3 PRs · 5 vulnerabilities █████
 #   no PRs · no known vulnerabilities
-# The repo name and branch are NOT included here — they render on the row above
-# (status-format[1], from window_name + @git_branch), so this stays health-only.
+# The window name and branch are NOT included here — they render in the rule
+# above, so this stays health-only.
 #
-# Mirrors ~/Developer/mission-status's line format and severity color scheme
+# Mirrors ~/Developer/mission-status's severity color scheme
 # (see bin/tmux-repo-pr-fetch for the exact classification/dedup rules),
 # adapted to tmux's #[fg=...] style tags and abbreviated for status-left's
 # width. Open-PR count and open-vulnerability count are independent GitHub
@@ -34,7 +34,7 @@ command -v gh >/dev/null 2>&1 || {
   tmux list-windows -a -F '#{window_id}' | while read -r wid; do
     tmux set-window-option -t "$wid" @repo_pr ''
   done
-  # Every @repo_pr is now empty, so the bottom row is always blank — drop to 2.
+  # Every @repo_pr is now empty, so its row is always blank — drop it.
   ~/.dotfiles/bin/tmux-status-rows 2>/dev/null || true
   exit 0
 }
@@ -55,11 +55,13 @@ resolve_repo() {
   esac
 }
 
-# One colored "N label" segment, or nothing if count is 0. $1=count $2=label
-# $3=tmux style (e.g. "fg=colour1" or "dim").
-sev_part() {
-  [ "$1" -gt 0 ] || return 1
-  printf '#[%s]%s %s#[default]' "$3" "$1" "$2"
+# One colored bar segment with a cell per vulnerability, or nothing if count is
+# 0. $1=count $2=tmux style (e.g. "fg=colour1" or "dim").
+sev_bar() {
+  [ "$1" -gt 0 ] || return 0
+  cells=''
+  while [ "${#cells}" -lt "$1" ]; do cells="$cells#"; done
+  printf '#[%s]%s#[default]' "$2" "$(printf '%s' "$cells" | sed 's/#/█/g')"
 }
 
 now=$(date +%s)
@@ -74,8 +76,7 @@ while read -r attached active wid path; do
   cache_file="$CACHE_DIR/$safe.json"
 
   # @repo_pr holds ONLY the PR/vulnerability health, rendered on its own status
-  # row (status-format[2]); the repo name and branch sit on the row above it
-  # (status-format[1], sourced from window_name + @git_branch), so nothing here
+  # row; the window name and branch sit in the rule above it, so nothing here
   # repeats them.
   if [ ! -f "$cache_file" ]; then
     tmux set-window-option -t "$wid" @repo_pr "#[fg=colour4]…#[default]"
@@ -83,16 +84,15 @@ while read -r attached active wid path; do
     continue
   fi
 
-  line=$(jq -r '"\(.pr_status // "error") \(.pr_total // 0) \(.pr_human // 0) \(.pr_bot // 0) \(.vuln_status // "error") \(.vuln_total // 0) \(.vuln_critical // 0) \(.vuln_high // 0) \(.vuln_medium // 0) \(.vuln_low // 0) \(.vuln_unknown // 0) \(.fetched_at // 0)"' "$cache_file" 2>/dev/null) || line=''
+  line=$(jq -r '"\(.pr_status // "error") \(.pr_total // 0) \(.vuln_status // "error") \(.vuln_total // 0) \(.vuln_critical // 0) \(.vuln_high // 0) \(.vuln_medium // 0) \(.vuln_low // 0) \(.vuln_unknown // 0) \(.fetched_at // 0)"' "$cache_file" 2>/dev/null) || line=''
   if [ -n "$line" ]; then
     # shellcheck disable=SC2086  # deliberate: split jq's space-joined fields into positional params
     set -- $line
-    pr_status=$1; pr_total=$2; pr_human=$3; pr_bot=$4
-    vuln_status=$5; vuln_total=$6; vuln_critical=$7; vuln_high=$8; vuln_medium=$9
-    shift 9
-    vuln_low=$1; vuln_unknown=$2; fetched_at=$3
+    pr_status=$1; pr_total=$2
+    vuln_status=$3; vuln_total=$4; vuln_critical=$5; vuln_high=$6; vuln_medium=$7
+    vuln_low=$8; vuln_unknown=$9; fetched_at=${10}
   else
-    pr_status=error; pr_total=0; pr_human=0; pr_bot=0
+    pr_status=error; pr_total=0
     vuln_status=error; vuln_total=0; vuln_critical=0; vuln_high=0; vuln_medium=0
     vuln_low=0; vuln_unknown=0; fetched_at=0
   fi
@@ -101,25 +101,15 @@ while read -r attached active wid path; do
   if [ "$pr_status" = ok ]; then
     if [ "$pr_total" -eq 0 ]; then
       # Default footer color, not a standout style: no open PRs needs no
-      # action, so the human/bot split is noise -- mirrors the vulnerability
-      # segment's "no known vulnerabilities" treatment.
+      # action, mirroring the vulnerability segment's "no known vulnerabilities"
+      # treatment.
       pr_part='no PRs'
     else
       label=PRs
       [ "$pr_total" -eq 1 ] && label=PR
-      # Only color the split when there's actually a split to see. An all-human
-      # or all-bot set collapses to a plain "(all human)"/"(all bot)" -- the
-      # colored numbers earn their attention only when both sides are non-zero.
-      if [ "$pr_bot" -eq 0 ]; then
-        split='(all human)'
-      elif [ "$pr_human" -eq 0 ]; then
-        split='(all bot)'
-      else
-        split="(#[fg=colour6]$pr_human#[default] human, #[fg=colour6]$pr_bot#[default] bot)"
-      fi
       # Click target (see bin/tmux-open-pr-link): only when a PR is actually
       # listed, matching the "no PRs" branch above staying unranged/unclickable.
-      pr_part="#[range=user|repo_pr]#[bold]$pr_total $label#[nobold] $split#[norange]"
+      pr_part="#[range=user|repo_pr]#[bold]$pr_total $label#[nobold]#[norange]"
     fi
   fi
 
@@ -130,18 +120,12 @@ while read -r attached active wid path; do
       # action, so it shouldn't compete for attention with the things that do.
       vuln_part='no known vulnerabilities'
     else
-      # Comma-joined severity list, highest-severity first, only including
-      # non-zero buckets -- mirrors mission-status's severityParts.
-      sevs=''
-      for triple in "$vuln_critical critical fg=colour196" "$vuln_high high fg=colour208" "$vuln_medium medium fg=colour214" "$vuln_low low fg=colour130" "$vuln_unknown unknown dim"; do
-        # shellcheck disable=SC2086  # deliberate: split "count label style" into positional params
-        set -- $triple
-        part=$(sev_part "$1" "$2" "$3") || continue
-        sevs="${sevs:+$sevs, }$part"
-      done
+      # Highest severity first, so a bar too long for the client loses its
+      # least urgent end.
+      bar="$(sev_bar "$vuln_critical" fg=colour196)$(sev_bar "$vuln_high" fg=colour208)$(sev_bar "$vuln_medium" fg=colour214)$(sev_bar "$vuln_low" fg=colour130)$(sev_bar "$vuln_unknown" dim)"
       vuln_label=vulnerabilities
       [ "$vuln_total" -eq 1 ] && vuln_label=vulnerability
-      vuln_part="#[bold]$vuln_total $vuln_label#[nobold] ($sevs)"
+      vuln_part="#[bold]$vuln_total $vuln_label#[nobold] $bar"
     fi
   elif [ "$vuln_status" = disabled ]; then
     # Dependabot is off for this repo: warn (yellow) rather than show the
@@ -150,9 +134,9 @@ while read -r attached active wid path; do
     vuln_part='#[fg=colour214]dependabot not enabled#[default]'
   fi
 
-  # Just the health, no name/branch prefix (those live on the row above). Empty
+  # Just the health, no name/branch prefix (those live in the rule above). Empty
   # when both halves errored — commonly a repo this account can't read PRs/alerts
-  # on — leaving the bottom row blank while the name+branch row above still shows.
+  # on — leaving the bottom row out while the name and branch still show.
   rendered="${pr_part}${pr_part:+${vuln_part:+ · }}${vuln_part}"
   tmux set-window-option -t "$wid" @repo_pr "$rendered"
 
@@ -163,8 +147,8 @@ while read -r attached active wid path; do
   fi
 done
 
-# Size the bar to whether the now-updated @repo_pr gives the bottom row
-# anything to show (2 vs 3 rows), then repaint so both the freshly-set @repo_pr
+# Size the bar to whether the now-updated @repo_pr gives its row anything to
+# show, then repaint so both the freshly-set @repo_pr
 # and any height change show immediately, not just on the next status-interval
 # tick.
 ~/.dotfiles/bin/tmux-status-rows 2>/dev/null || true

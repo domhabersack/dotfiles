@@ -1,11 +1,11 @@
 #!/bin/sh
-# One-shot, read-only fetch of a repo's open-PR (human vs bot) and
-# deduplicated Dependabot vulnerability-alert (by severity) counts via `gh`,
-# run detached and lock-guarded so duplicate hooks firing for the same repo
-# can't launch concurrent `gh` calls. Mirrors ~/Developer/mission-status's
-# classification (internal/github/prs.go IsBotPR, internal/github/vulns.go
-# deduplicateAlerts) and severity color scheme (internal/render/color.go),
-# translated from raw ANSI to tmux's #[fg=...] style tags.
+# One-shot, read-only fetch of a repo's open-PR and deduplicated Dependabot
+# vulnerability-alert (by severity) counts via `gh`, run detached and
+# lock-guarded so duplicate hooks firing for the same repo can't launch
+# concurrent `gh` calls. Mirrors ~/Developer/mission-status's classification
+# (internal/github/vulns.go deduplicateAlerts) and severity color scheme
+# (internal/render/color.go), translated from raw ANSI to tmux's #[fg=...]
+# style tags.
 #
 # PR listing and vulnerability-alert access are independent GitHub
 # permissions -- a repo can allow one and deny the other (e.g. PRs are
@@ -34,27 +34,15 @@ trap 'rm -rf "$lock_dir"; rm -f "$vuln_err"' EXIT
 
 now=$(date +%s)
 
-# --- Open PRs, split human vs bot: a dependabot/renovate branch prefix or
-# author login counts as bot, same rule as mission-status's IsBotPR. The
-# assignment is the `if` condition (not checked via $? afterward) so a
-# non-zero exit here -- an expected case, not a bug -- doesn't trip `set -e`.
+# --- Open PRs. The assignment is the `if` condition (not checked via $?
+# afterward) so a non-zero exit here -- an expected case, not a bug -- doesn't
+# trip `set -e`.
 if pr_raw=$(gh api "repos/$repo/pulls?state=open&per_page=100" --paginate 2>/dev/null); then
-  pr_json=$(printf '%s' "$pr_raw" | jq -s '
-    add // [] | {
-      total: length,
-      bot: ([.[] | select(
-        ((.head.ref // "") | test("^(dependabot|renovate)/"))
-        or (((.user.login // "") | ascii_downcase) as $l | $l == "dependabot[bot]" or $l == "renovate[bot]")
-      )] | length)
-    }
-  ')
   pr_status=ok
-  pr_total=$(printf '%s' "$pr_json" | jq -r '.total')
-  pr_bot=$(printf '%s' "$pr_json" | jq -r '.bot')
-  pr_human=$(( pr_total - pr_bot ))
+  pr_total=$(printf '%s' "$pr_raw" | jq -s 'add // [] | length')
 else
   pr_status=error
-  pr_total=0; pr_human=0; pr_bot=0
+  pr_total=0
 fi
 
 # --- Open Dependabot alerts, deduplicated by package (highest severity per
@@ -101,14 +89,12 @@ tmp="$cache_file.$$"
 jq -n \
   --arg pr_status "$pr_status" \
   --argjson pr_total "$pr_total" \
-  --argjson pr_human "$pr_human" \
-  --argjson pr_bot "$pr_bot" \
   --arg vuln_status "$vuln_status" \
   --argjson vuln "$vuln_json" \
   --argjson fetched_at "$now" \
   '{
     fetched_at: $fetched_at,
-    pr_status: $pr_status, pr_total: $pr_total, pr_human: $pr_human, pr_bot: $pr_bot,
+    pr_status: $pr_status, pr_total: $pr_total,
     vuln_status: $vuln_status,
     vuln_total: $vuln.total, vuln_critical: $vuln.critical, vuln_high: $vuln.high,
     vuln_medium: $vuln.medium, vuln_low: $vuln.low, vuln_unknown: $vuln.unknown

@@ -34,7 +34,7 @@ cache() {
 
 # Runs the script and strips tmux style tags, leaving the visible text.
 visible() {
-  "$SCRIPT" | sed 's/#\[[^]]*\]//g'
+  "$SCRIPT" "$@" | sed 's/#\[[^]]*\]//g'
 }
 
 @test "prints nothing without a cache" {
@@ -46,42 +46,71 @@ visible() {
 @test "marks the middle of the bar halfway through each window" {
   cache 20 $((5 * HOUR / 2)) 70 $((7 * DAY / 2))
   run visible
-  [ "$output" = "5h (1:30pm) ██░░░│░░░░░ 20% · 7d (Wed 1:30pm) █████│██░░░ 70%" ]
+  [ "$output" = "5h ██░░░│░░░░░ 20% 1:30pm · 7d █████│██░░░ 70% Wed 1:30pm" ]
 }
 
 @test "marks the start of the bar when a window has just begun" {
   cache 0 $((5 * HOUR)) 0 $((7 * DAY))
   run visible
-  [ "$output" = "5h (1:30pm) │░░░░░░░░░░ 0% · 7d (Wed 1:30pm) │░░░░░░░░░░ 0%" ]
+  [ "$output" = "5h │░░░░░░░░░░ 0% 1:30pm · 7d │░░░░░░░░░░ 0% Wed 1:30pm" ]
 }
 
 @test "marks the end of the bar when a window is about to reset" {
   cache 100 0 30 0
   run visible
-  [ "$output" = "5h (1:30pm) ██████████│ 100% · 7d (Wed 1:30pm) ███░░░░░░░│ 30%" ]
+  [ "$output" = "5h ██████████│ 100% 1:30pm · 7d ███░░░░░░░│ 30% Wed 1:30pm" ]
 }
 
 @test "never shows usage past the marker while it is below the pace" {
   # 41% used, 44% of the 5h window elapsed
   cache 41 $((5 * HOUR * 56 / 100)) 0 $((7 * DAY))
   run visible
-  [[ "$output" == "5h (1:30pm) █████│░░░░░ 41%"* ]]
+  [[ "$output" == "5h ████▒│░░░░░ 41% 1:30pm"* ]]
 }
 
 @test "keeps the marker inside the bar when a reset is further away than the window" {
   cache 10 $((6 * HOUR)) 10 $((8 * DAY))
   run visible
-  [ "$output" = "5h (1:30pm) │█░░░░░░░░░ 10% · 7d (Wed 1:30pm) │█░░░░░░░░░ 10%" ]
+  [ "$output" = "5h │█░░░░░░░░░ 10% 1:30pm · 7d │█░░░░░░░░░ 10% Wed 1:30pm" ]
 }
 
 @test "draws the marker in the default color and the cells in the severity color" {
-  cache 60 $((5 * HOUR / 2)) 0 $((7 * DAY))
+  cache 75 $((5 * HOUR / 2)) 0 $((7 * DAY))
   run "$SCRIPT"
-  [[ "$output" == *"#[fg=colour3]█████#[default]│#[fg=colour3]█░░░░#[default] 60%"* ]]
+  [[ "$output" == *"#[fg=colour3]█████#[default]│#[fg=colour3]██▒░░#[default] 75%"* ]]
 }
 
 @test "shows no 5h bar or marker once the 5h window has reset" {
   cache 20 -60 50 $((7 * DAY / 2))
   run visible
-  [ "$output" = "no current session · 7d (Wed 1:30pm) █████│░░░░░ 50%" ]
+  [ "$output" = "no current session · 7d █████│░░░░░ 50% Wed 1:30pm" ]
+}
+
+@test "leaves out the labels with --medium" {
+  cache 20 $((5 * HOUR / 2)) 70 $((7 * DAY / 2))
+  run visible --medium
+  [ "$output" = "██░░░│░░░░░ 20% 1:30pm · █████│██░░░ 70% Wed 1:30pm" ]
+}
+
+@test "says there is no current session with --medium too" {
+  cache 20 -60 50 $((7 * DAY / 2))
+  run visible --medium
+  [ "$output" = "no current session · █████│░░░░░ 50% Wed 1:30pm" ]
+}
+
+@test "turns yellow at 60% and red at 80%" {
+  for expected in "59 colour2" "60 colour3" "79 colour3" "80 colour1"; do
+    cache "${expected% *}" $((5 * HOUR / 2)) 0 $((7 * DAY))
+    run "$SCRIPT"
+    # `|| return 1`: bash 3.2 (macOS) doesn't stop on a failing [[ ]] mid-test
+    [[ "$output" == "5h #[fg=${expected#* }]"* ]] || return 1
+  done
+}
+
+@test "shades the last used cell while at most half of it is used" {
+  for expected in "0 ░░░░░░░░░░" "1 ▒░░░░░░░░░" "80 ████████░░" "81 ████████▒░" "85 ████████▒░" "86 █████████░" "95 █████████▒" "96 ██████████"; do
+    cache "${expected% *}" 0 0 $((7 * DAY))
+    run visible
+    [[ "$output" == "5h ${expected#* }│ "* ]] || return 1
+  done
 }

@@ -77,9 +77,9 @@ arrives (the `alert-bell` hook, not just the status-interval tick), and clears
 a window from the list as soon as you visit it — the same `window_bell_flag`
 signal behind the 🔔 in the window list above.
 
-Similarly, `<prefix> w` (`choose-tree`, wired up in `tmux.conf`) can show
-your account-wide Claude Code quota (5-hour and weekly, as in `/usage`) on each
-session row via `bin/tmux-usage-statusline`. That script only reads
+The status bar can also show your account-wide Claude Code quota (5-hour and
+weekly, as in `/usage`): `bin/tmux-usage-status` puts it there, rendered by
+`bin/tmux-usage-statusline`. That script only reads
 `~/.claude/.usage-cache.json` — nothing writes it by default. Add a `statusLine`
 hook in `~/.claude/settings.json`:
 
@@ -94,7 +94,8 @@ hook in `~/.claude/settings.json`:
 
 and fold this into `~/.claude/statusline.sh` (Claude Code pipes a JSON payload
 into its `statusLine` command on every turn; this pulls the `rate_limits` field
-out of it and caches it for readers outside the session, like tmux):
+out of it, caches it for readers outside the session, and updates the status bar
+right away):
 
 ```sh
 #!/bin/bash
@@ -119,6 +120,7 @@ if echo "$input" | jq -e '.rate_limits.five_hour' >/dev/null 2>&1; then
   if [ "$_uc_accept" = "true" ]; then
     _uc_tmp="$_uc_file.$$"
     echo "$_uc_new" > "$_uc_tmp" && mv -f "$_uc_tmp" "$_uc_file"
+    ( "$HOME/.dotfiles/bin/tmux-usage-status" >/dev/null 2>&1 & )
   fi
 fi
 ```
@@ -136,7 +138,7 @@ command already renders for its own per-turn display.
 Each tool’s quota is shown only if its CLI (`claude`, `codex`) is installed, on
 `PATH`, in `~/.local/bin`, or in mise’s shims. With both installed, the groups
 are prefixed with the tool’s name and joined by ` | `, as
-`claude 5h (…) ██░░░│░░░░░ 19% · 7d (…) … | codex 5h (…) ██░░░│░░░░░ 24% · …`;
+`claude 5h ██░░░│░░░░░ 19% … · 7d … | codex 5h ██░░░│░░░░░ 24% … · …`;
 with one, it appears without a prefix. For Codex nothing needs configuring:
 `tmux-usage-statusline` renders `~/.cache/tmux-codex-usage.json` and, once that
 is older than five minutes, starts `bin/tmux-codex-usage-refresh` in the
@@ -240,7 +242,7 @@ active pane’s path, refreshed on window create/rename/select and by
 bar, the label is rendered at display time and is **not** part of the
 window name, so it never affects sorting or coloring. The `main`
 suppression is scoped to this choose-tree format only: the same
-`@git_branch` also drives the active window’s name row on the status bar
+`@git_branch` also drives the active window’s branch on the status bar
 (see below), which still shows the branch **including** `main` -- so “which
 branch is main on” is always a glance away, and a repo with no remote
 (where the PR/vulnerability line is empty) still gets its branch there.
@@ -265,145 +267,49 @@ recomputed live from each window’s pane path (`bin/tmux-worktree-status`)
 on the same events as the branch label, so a window that ends up in a
 worktree by hand -- a plain `cd`, not through `git-worktree-new` -- still
 gets it, and a repo submodule’s own worktree is never mistaken for its
-superproject’s. The repo’s own **main** worktree window separately gets a
-dim `⎇ N` right after its name while N of its worktrees are still checked
-out and not yet cleaned up with `git worktree remove` -- counting a
-`prunable` one the same as a live one, since that’s exactly the “not
-cleaned up yet” case this marker exists to surface.
+superproject’s.
 
-The status bar carries the active window's identity, the open PR for its
-branch, and repo-wide health on up to four stacked rows (below the horizontal
-rule):
+The status bar carries the active window's identity, pending bells, repo-wide
+health, and your quota on up to three stacked rows:
 
-1. **Name + branch + local diff** (`status-format[1]`, from `window_name` +
-   `@git_branch` + `@local_diff`) — always present; the window name plus, in a
-   git repo, its branch, plus how far the working state has drifted from the
-   local trunk (see below).
-2. **Branch PR** (`status-format[2]`, from `@branch_pr`) — the open pull request
-   whose head *is* the current branch, if one exists: its number, commit count,
-   diff size, checks, review state, and unresolved conversations. This is "open work"
-   visibility — the state of the PR the window in front of you is producing. The
-   `PR #42` (or `PR #42 (draft)`) part of the row is a click target — see below.
-3. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
+1. **Window name, worktree, branch and bells** (`status-format[0]`) — always present; set
+   into the horizontal rule, one bar from the left, and followed in a git repo
+   by a badge with the worktree's name if it's a linked one, and always by its
+   branch, even when the two have the same name. Windows with a pending bell are
+   listed at the right end. If a client is too narrow for all of that, the bells
+   shrink to the oldest one and a count (`🔔 skills +1`), and then the branch is
+   cut short with a `…`.
+2. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
    Dependabot-vulnerability *counts* across the whole repo, kept off the name so
-   it doesn't crowd it. The `N PRs (...)` part is a click target too, whenever
+   it doesn't crowd it. The `N PRs` part is a click target, whenever
    there's at least one open PR.
+3. **Usage** (`@usage`) — the account-wide quota described above. It's one value for every window, updated after each Claude Code
+   turn and once a minute (`bin/tmux-usage-status`, `-watch`). Clients under 61
+   columns get a shorter version, without the labels:
+   `██░░░│░░░░░ 19% 10:20pm · ████│▒░░░░░ 44% Wed 8pm`.
+   Bars are green, yellow from 60% used, and red from 80%. Each cell is 10%,
+   shaded (`▒`) while at most half of it is used.
 
-Clicking either PR click target opens the relevant page on GitHub in the
+Clicking the PR count opens the repo's pull-requests listing on GitHub in the
 default browser (`bin/tmux-open-pr-link`, bound to `MouseDown1Status` in
-`tmux.conf`): the branch-PR number opens that specific pull request, the
-repo-health count opens the repo's pull-requests listing. Both rely on
-tmux's `#[range=user|...]` status-format marker, which fires regardless of
+`tmux.conf`). It relies on tmux's `#[range=user|...]` status-format marker, which fires regardless of
 which status row the marked text ends up on.
 
-The branch-PR and health rows are independent axes and each shows only when it
-has something; the branch-PR row sits above the health row, so when there's no
-PR the health row slides up. For whichever repo the active pane is in, e.g.:
+The health and usage rows show only when they have something. For whichever repo the active
+pane is in, e.g.:
 
 ```
-dotfiles feat/foo · 4 files · +140 -30
-PR #42 · 12 commits · 3 files · +120 -30 · all checks have passed · approved · 2 unresolved
-3 PRs (2 human, 1 bot) · 5 vulnerabilities (2 critical, 1 high, 2 medium)
+─ dotfiles feat/foo ───────────────────── 🔔 skills · api
+3 PRs · 5 vulnerabilities █████
+5h ██░░░│░░░░░ 19% 10:20pm · 7d ████│▒░░░░░ 44% Wed 8pm
 ```
 
-`bin/tmux-status-rows` sizes the bar to exactly what's on it — two rows (rule +
-name) when neither content row has anything, three when one does, four when
-both — rather than leaving an empty trailing line. It's called from the tail of
-`bin/tmux-branch-pr` and `bin/tmux-repo-pr` (so it re-evaluates on every
-window/pane switch and cache update) and from the `pane-mode-changed` hook when
-leaving a mode; while a pane is in tree-mode (`prefix w`, zoomed full-screen)
+`bin/tmux-status-rows` sizes the bar to exactly what's on it rather than
+leaving an empty trailing line. It's called from the tail of `bin/tmux-repo-pr`
+and `bin/tmux-usage-status` (so it re-evaluates on every window/pane switch and
+cache update) and from the `pane-mode-changed` hook
+when leaving a mode; while a pane is in tree-mode (`prefix w`, zoomed full-screen)
 the bar is hidden entirely.
-
-The **local diff summary** on the name row — `4 files · +140 -30`, with the
-counts in green and red — is how far the window's **working state** has drifted
-from the **local** trunk. Working state means everything you'd lose by resetting
-to the trunk: the commits on this branch, the staged changes, the unstaged
-edits, and the untracked files. It answers "how big is what I'm sitting on right
-now", which is why it sits next to the branch rather than on a row of its own.
-
-The comparison is against the trunk **ref itself** — `git diff main`, not the
-merge base. So when local `main` moves ahead of the branch, main's own commits
-show up inverted in the counts, and rebasing onto `main` makes the number shrink
-back to just this branch's work. That's deliberate: it tracks the real distance
-to the trunk sitting on *this machine*, so it reacts to a rebase (and to
-updating `main`) the way you'd expect. The branch-PR row below it carries the
-merge-base view GitHub reports, so both readings are on screen at once. Trunk is
-`main`, falling back to `master`, and both are resolved explicitly as
-`refs/heads/` — a repo carrying a **tag** named `main` would otherwise be
-measured against the tag, since git's own disambiguation prefers tags. A
-remote-tracking `origin/main` with no local branch shows nothing.
-
-**Ignored files never count**, whether or not git is tracking them. Untracked
-ones never enter the count in the first place; a file that is tracked *despite*
-matching an ignore rule — a `node_modules` committed before someone added it to
-`.gitignore` — is filtered out too, which `.gitignore` alone would not do, since
-ignore rules don't apply to already-tracked files. Every ignore source counts:
-`.gitignore` at any depth, `.git/info/exclude`, and `core.excludesFile`
-(`~/.gitignore_global` here).
-
-Two deliberate rounding choices: a **rename** reads as a deletion plus an
-addition rather than as `+0 -0`, which is both the more honest answer to "what
-would resetting to the trunk discard" and what keeps every changed path a real
-path the ignore filter can resolve; and a file over **8 MB** is reported as a
-changed file with no line count, exactly as git already does for binaries —
-a multi-megabyte text file's line count is not information anyone reads off a
-status bar, and without a cap a stray database dump sitting untracked in the
-tree would be re-read in full on every tick.
-
-`bin/tmux-local-diff` computes the summary for a directory (and prints nothing
-outside a work tree, with no local trunk, or with nothing changed — an unchanged
-working state doesn't get a status-bar segment). It runs from the repo **root**,
-so a pane in a subdirectory still measures the whole repo even under
-`diff.relative`. Untracked files are counted **by git, not read by this script**:
-the repo's index is copied to a temp file, untracked files are registered in that
-copy as intent-to-add, and one `git diff` then reports committed, staged,
-unstaged and untracked work together. The real index is never touched and no
-objects are written. Letting git do the reading is what makes it safe on a tree
-containing a dangling symlink, a symlink to `/dev/zero`, or a file named `-`,
-`x=y`, or something with a newline in it — all of which defeat the obvious
-`xargs … wc -l` approach, some by hanging and some by silently zeroing the count.
-A file git genuinely cannot read (mode 000) is dropped from the count rather than
-being allowed to blank it.
-
-`bin/tmux-local-diff-windows` stamps the result into `@local_diff` on
-window/pane select, session change and window create, and
-`bin/tmux-local-diff-watch` re-runs it every 30s — the timer is the main path
-here, since editing files in a window you then sit still in fires no tmux event.
-Unlike `@git_branch`, only the **active** window of each attached session is
-stamped: nothing but `status-format[1]` reads this option, and it costs a real
-`git diff` over the tree rather than a ref lookup. Everything is local git — no
-network, nothing cached.
-
-The **branch-PR row** is rendered by `bin/tmux-branch-pr` (the renderer,
-triggered on window/pane switches, branch change, and a background ticker) and
-`bin/tmux-branch-pr-fetch` (the only thing that touches the network — a single
-read-only `gh api graphql` call; GraphQL rather than `gh pr list` because the
-unresolved-conversation count isn't in the REST fields, and fetching everything
-in one query keeps it to one round trip). Only **open** PRs are queried — a
-merged or closed PR vanishes, since this is open-work visibility, not history —
-and a PR opened from a **fork** that happens to share your branch name is
-skipped (only a same-repo head counts as "the PR for this branch"), so a
-contributor's fork PR can't be mis-attributed to your window.
-Its segments: a pluralized **commit count** (`12 commits` / `1 commit`) and diff
-size (files changed, then colored `+added` (`colour2`, green) / `-deleted`
-(`colour1`, red)) size up the PR at a glance (a draft PR renders as `PR #42 (draft)`, the
-`(draft)` tag sitting right next to the number rather than as a separate
-segment later in the row); **checks** roll up `statusCheckRollup`
-(GitHub's own merge of commit statuses and check runs), bucketing the
-individual contexts so the numbers that matter are visible: a green `all checks
-have passed`, a red `N checks failed` (with a yellow `· M pending` appended when
-some are still running), or a yellow `N checks pending`. A head commit with no
-checks at all shows a dim `no checks` (so "none configured" is visible rather
-than silently absent), and SKIPPED runs — which the rollup state folds into a
-pass — are called out as a dim `(N skipped)` alongside the green pass (or `all
-checks skipped` when nothing actually ran), so an all-green row can't hide that
-a check never executed. **review** shows a green `approved` or red `changes
-requested` — a draft PR isn't up for review, so it gets no review segment here
-(its draft state already renders next to the PR number), and a not-yet-reviewed
-PR shows nothing there either; **unresolved** is a yellow count of
-open review conversations, omitted at zero. Cached per repo+branch under
-`~/.cache/tmux-branch-pr/`; a branch seen for the first time shows nothing (no
-flashed placeholder row) until its fetch lands.
 
 The **health row** only exists when there's something to put on it: for a
 non-repo window, a repo with no remote, or one whose PR/vulnerability data isn't
@@ -416,18 +322,15 @@ Both halves mirror
 classification and severity color scheme, translated from raw ANSI to tmux's
 native `#[fg=...]` style tags:
 
-- **PRs** split human vs. bot (a `dependabot/`/`renovate/` branch prefix or
-  matching bot login counts as bot), mirroring `IsBotPR`. The two counts are
-  colored (`colour6`, cyan) only when the split is real — both sides non-zero.
-  An all-human or all-bot set collapses to a plain, uncolored `(all human)` or
-  `(all bot)`, since colored numbers earn their attention only when there's
-  actually a split to read.
+- **PRs** are a plain count of the repo's open pull requests, whoever opened
+  them.
 - **Vulnerabilities** are open Dependabot alerts, deduplicated by package
   (multiple CVEs on the same dependency collapse to one entry at its highest
-  severity, mirroring `deduplicateAlerts`) and bucketed by severity —
+  severity, mirroring `deduplicateAlerts`), shown as a total and one bar with
+  a cell per vulnerability, colored by severity —
   critical (`colour196`, red), high (`colour208`, orange), medium
-  (`colour214`, yellow), low (`colour130`, dark yellow/brown), unknown (dim) — shown
-  highest-severity-first, only non-zero buckets. Zero shows `no known
+  (`colour214`, yellow), low (`colour130`, dark yellow/brown), unknown (dim) —
+  highest severity first. Zero shows `no known
   vulnerabilities` in the footer's default text color rather than nothing, so
   you can tell the check ran — but with no emphasis, since a clean scan needs
   no action and shouldn't compete with the things that do. A repo that has
@@ -478,7 +381,7 @@ On first shell/editor start, plugins install themselves automatically:
 - `npm install -g ccusage` — Claude Code token/cost tracker. `prefix u` opens monthly cost/token totals for (up to) the last six months in a floating popup; `prefix y` opens a companion popup with the aggregated per-model cost/token distribution (cost in USD — ccusage has no other currency) for this month (to date) and last month, both tables at the same column width (`bin/tmux-ccusage-popup` and `bin/tmux-ccusage-models-popup`).
 - `brew install git-delta` — syntax-highlighted, line-level diffs for `git diff`/`git log`/`git show`; falls back to git's plain output if not installed.
 - `brew install bat` — colorized `cat`/man-page replacement; also powers the preview pane in fzf's Ctrl-T file picker.
-- [`gh`](https://cli.github.com) + `gh auth login` (and `jq`) — power the branch PR row (number, diff size, checks, review, unresolved conversations) and the per-repo open-PR and Dependabot-vulnerability counts on the status bar (see above); read-only, degrades to nothing without either.
+- [`gh`](https://cli.github.com) + `gh auth login` (and `jq`) — power the per-repo open-PR and Dependabot-vulnerability counts on the status bar (see above); read-only, degrades to nothing without either.
 
 ## Contents
 

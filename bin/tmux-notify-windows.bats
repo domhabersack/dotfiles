@@ -4,6 +4,7 @@
 SCRIPT="$BATS_TEST_DIRNAME/tmux-notify-windows"
 
 setup() {
+  export HOME="$BATS_TEST_TMPDIR/home"
   export MOCK_DIR="$BATS_TEST_TMPDIR/mock"
   mkdir -p "$MOCK_DIR/bin"
 
@@ -45,8 +46,10 @@ case "$1" in
     fi
     ;;
   set-option)
-    # args: set-option -t <sess> status-right <value>
-    printf '%s\t%s\n' "$3" "$5" >> "$MOCK_DIR/captured"
+    # args: set-option -t <sess> status-right|@bells_short <value>
+    file=captured
+    [ "$4" = @bells_short ] && file=captured_short
+    printf '%s\t%s\n' "$3" "$5" >> "$MOCK_DIR/$file"
     ;;
   show-option)
     # args: show-option -gqv @badge_bg|@badge_fg -- canned per test, empty by default
@@ -60,6 +63,7 @@ EOF
   : > "$MOCK_DIR/sessions"
   : > "$MOCK_DIR/windows"
   : > "$MOCK_DIR/captured"
+  : > "$MOCK_DIR/captured_short"
 
   PATH="$MOCK_DIR/bin:$PATH"
 }
@@ -80,9 +84,10 @@ set_sessions() {
   printf '%s\n' "$@" > "$MOCK_DIR/sessions"
 }
 
-# the last status-right value set for a session
+# captured_for <session> [short]: the last status-right (or, with "short",
+# @bells_short) value set for a session
 captured_for() {
-  grep "^$1	" "$MOCK_DIR/captured" | tail -1 | cut -f2-
+  grep "^$1	" "$MOCK_DIR/captured${2:+_$2}" | tail -1 | cut -f2-
 }
 
 @test "lists the bell windows oldest ring first, not insertion order" {
@@ -184,4 +189,32 @@ captured_for() {
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   [ "$(captured_for work)" = "$(printf '#[fg=colour1]🔔 #[range=user|@1]ewi-service#[fg=colour240]◀#[bg=colour240]#[fg=colour255] fix-loop #[bg=default]#[fg=colour1]#[norange]#[default]')" ]
+}
+
+@test "shortens the list to the oldest ring's name and a count of the rest" {
+  set_sessions work
+  add_window work @1 1 200 codeshots
+  add_window work @2 1 100 api
+  add_window work @3 1 300 skills
+  set_worktree @2 fix-loop
+  run "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(captured_for work short)" = "$(printf '#[fg=colour1]🔔 #[range=user|@2]api#[norange] +2#[default]')" ]
+}
+
+@test "leaves the count off the short list for a single bell" {
+  set_sessions work
+  add_window work @1 1 100 my long window
+  run "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(captured_for work short)" = "$(printf '#[fg=colour1]🔔 #[range=user|@1]my long window#[norange]#[default]')" ]
+}
+
+@test "empties the short list too when no window has a pending bell" {
+  set_sessions work
+  add_window work @1 0 "" shell
+  run "$SCRIPT"
+  [ "$status" -eq 0 ]
+  grep -q '^work	' "$MOCK_DIR/captured_short"
+  [ "$(captured_for work short)" = "" ]
 }

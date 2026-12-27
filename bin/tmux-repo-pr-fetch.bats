@@ -65,7 +65,7 @@ cache_field() {
   [ ! -e "$HOME/.cache/tmux-repo-pr/$SAFE.json" ]
 }
 
-@test "classifies PRs as bot by branch prefix or login, everything else human" {
+@test "counts every open PR, whoever opened it" {
   cat > "$MOCK_DIR/pulls_response" <<'EOF'
 [
   {"head": {"ref": "feature/foo"}, "user": {"login": "domhabersack"}},
@@ -78,8 +78,6 @@ EOF
   [ "$status" -eq 0 ]
   [ "$(cache_field pr_status)" = "ok" ]
   [ "$(cache_field pr_total)" = "4" ]
-  [ "$(cache_field pr_human)" = "1" ]
-  [ "$(cache_field pr_bot)" = "3" ]
 }
 
 @test "marks pr_status as error with zeroed counts when the PR fetch fails" {
@@ -88,8 +86,6 @@ EOF
   [ "$status" -eq 0 ]
   [ "$(cache_field pr_status)" = "error" ]
   [ "$(cache_field pr_total)" = "0" ]
-  [ "$(cache_field pr_human)" = "0" ]
-  [ "$(cache_field pr_bot)" = "0" ]
 }
 
 @test "dedups vulnerability alerts by package (highest severity wins), ignores non-open alerts" {

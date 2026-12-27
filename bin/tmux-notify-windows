@@ -2,7 +2,9 @@
 # For each session, list the names of its windows that have a pending bell into
 # that session's status-right — a red "🔔 name · name", empty when none — so you
 # can tell from any window that another window wants attention without opening
-# choose-tree. The bell is the same signal as the 🔔 in the choose-tree window
+# choose-tree. A short form for clients too narrow for that, a red "🔔 name +1",
+# goes into the session's @bells_short; tmux.conf's @rule_bells picks between
+# them. The bell is the same signal as the 🔔 in the choose-tree window
 # list (window_bell_flag; e.g. Claude Code waiting for input) and clears when you
 # visit the window.
 #
@@ -56,8 +58,15 @@ tmux list-sessions -F '#{session_name}' 2>/dev/null | while IFS= read -r sess; d
   # MouseDown1Status binding in tmux.conf. The badge ends by restoring the red
   # the entries share with an explicit bg/fg rather than #[default], which
   # would otherwise end the red for the rest of the list.
-  names=$(tmux list-windows -t "$sess" -F '#{window_bell_flag}	#{@bell_at}	#{window_id}	#{window_name}	#{@worktree_name}' 2>/dev/null |
-    awk -F'	' '$1 == 1' | sort -t'	' -k2,2n | cut -f3- |
+  ringing=$(tmux list-windows -t "$sess" -F '#{window_bell_flag}	#{@bell_at}	#{window_id}	#{window_name}	#{@worktree_name}' 2>/dev/null |
+    awk -F'	' '$1 == 1' | sort -t'	' -k2,2n | cut -f3-)
+  if [ -z "$ringing" ]; then
+    tmux set-option -t "$sess" status-right ''
+    tmux set-option -t "$sess" @bells_short ''
+    continue
+  fi
+
+  names=$(printf '%s\n' "$ringing" |
     while IFS='	' read -r wid name worktree; do
       printf '#[range=user|%s]%s' "$wid" "$name"
       if [ -n "$worktree" ]; then
@@ -67,11 +76,12 @@ tmux list-sessions -F '#{session_name}' 2>/dev/null | while IFS= read -r sess; d
     done)
   names=${names% · }
 
-  if [ -n "$names" ]; then
-    tmux set-option -t "$sess" status-right "#[fg=colour1]🔔 $names#[default]"
-  else
-    tmux set-option -t "$sess" status-right ''
-  fi
+  short=$(printf '%s\n' "$ringing" | awk -F'	' '
+    NR == 1 { printf "#[range=user|%s]%s#[norange]", $1, $2 }
+    END { if (NR > 1) printf " +%d", NR - 1 }')
+
+  tmux set-option -t "$sess" status-right "#[fg=colour1]🔔 $names#[default]"
+  tmux set-option -t "$sess" @bells_short "#[fg=colour1]🔔 $short#[default]"
 done
 
 # Repaint so a freshly-set indicator shows immediately, not on the next tick.
