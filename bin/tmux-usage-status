@@ -11,7 +11,7 @@
 # by bin/tmux-usage-status-watch to move the pace marker and notice resets.
 set -eu
 
-tmux set-option -g @usage "$(~/.dotfiles/bin/tmux-usage-statusline --short)"
+tmux set-option -g @usage "$(~/.dotfiles/bin/tmux-usage-statusline)"
 
 # The row only exists while there is something on it.
 ~/.dotfiles/bin/tmux-status-rows 2>/dev/null || true

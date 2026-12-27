@@ -2,9 +2,6 @@
 # Prints the account-wide Claude quota for a tmux status line, e.g.:
 #   5h (10:20pm) ██░░░│░░░░░ 19% · 7d (Wed 8pm) ████│█░░░░░ 44%
 #
-# With --short, the reset times in parentheses are left out; that is what
-# bin/tmux-usage-status puts on the status bar.
-#
 # Renders in choose-tree's session row (see README, "setting up the claude
 # usage script"); labels are kept short ("5h"/"7d", no day-name on the 5h
 # reset) since even a 10-element bar per quota makes the row wide on a
@@ -29,9 +26,6 @@
 # fresh: this script renders the cache immediately and, when it is older than
 # five minutes, starts that refresher detached for the next redraw.
 set -euo pipefail
-
-is_short=false
-[ "${1:-}" = --short ] && is_short=true
 
 CACHE="$HOME/.claude/.usage-cache.json"
 CODEX_CACHE="$HOME/.cache/tmux-codex-usage.json"
@@ -96,25 +90,20 @@ now=$(date +%s)
 # it: show a placeholder for 5h, and drop the weekly clause entirely once it
 # is in the same boat.
 render_quota() {
-  local cache=$1 s_pct s_reset w_pct w_reset s_at="" w_at="" line=""
+  local cache=$1 s_pct s_reset w_pct w_reset line=""
   read -r s_pct s_reset w_pct w_reset < <(
     jq -r '"\(.five_hour.used_percentage // 0) \(.five_hour.resets_at // 0) \(.seven_day.used_percentage // 0) \(.seven_day.resets_at // 0)"' "$cache"
   )
   s_pct=$(printf '%.0f' "$s_pct")
   w_pct=$(printf '%.0f' "$w_pct")
 
-  if ! $is_short; then
-    s_at=" ($(fmt_time "$s_reset"))"
-    w_at=" ($(fmt_date "$w_reset"))"
-  fi
-
   if (( now > s_reset )); then
     line="no current session"
   else
-    line="5h$s_at $(bar "$s_pct" "$s_reset" "$FIVE_HOURS") ${s_pct}%"
+    line="5h ($(fmt_time "$s_reset")) $(bar "$s_pct" "$s_reset" "$FIVE_HOURS") ${s_pct}%"
   fi
   if (( now <= w_reset )); then
-    line+=" · 7d$w_at $(bar "$w_pct" "$w_reset" "$SEVEN_DAYS") ${w_pct}%"
+    line+=" · 7d ($(fmt_date "$w_reset")) $(bar "$w_pct" "$w_reset" "$SEVEN_DAYS") ${w_pct}%"
   fi
   printf '%s' "$line"
 }

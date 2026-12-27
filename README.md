@@ -79,8 +79,8 @@ signal behind the 🔔 in the window list above.
 
 Similarly, `<prefix> w` (`choose-tree`, wired up in `tmux.conf`) can show
 your account-wide Claude Code quota (5-hour and weekly, as in `/usage`) on each
-session row via `bin/tmux-usage-statusline`, and the status bar shows it without
-the reset times (`bin/tmux-usage-status`). That script only reads
+session row via `bin/tmux-usage-statusline`, and the status bar shows it too
+(`bin/tmux-usage-status`). That script only reads
 `~/.claude/.usage-cache.json` — nothing writes it by default. Add a `statusLine`
 hook in `~/.claude/settings.json`:
 
@@ -280,8 +280,7 @@ quota, and repo-wide health on up to three stacked rows:
    listed at the right end. If a client is too narrow for all of that, the bells
    shrink to the oldest one and a count (`🔔 skills +1`), and then the branch is
    cut short with a `…`.
-2. **Usage** (`@usage`) — the account-wide quota described above, without the
-   reset times. It's one value for every window, updated after each Claude Code
+2. **Usage** (`@usage`) — the account-wide quota described above. It's one value for every window, updated after each Claude Code
    turn and once a minute (`bin/tmux-usage-status`, `-watch`).
 3. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
    Dependabot-vulnerability *counts* across the whole repo, kept off the name so
@@ -298,7 +297,7 @@ pane is in, e.g.:
 
 ```
 ─ dotfiles feat/foo ───────────────────── 🔔 skills · api
-5h ██░░░│░░░░░ 19% · 7d ████│█░░░░░ 44%
+5h (10:20pm) ██░░░│░░░░░ 19% · 7d (Wed 8pm) ████│█░░░░░ 44%
 3 PRs · 5 vulnerabilities █████
 ```
 

@@ -8,11 +8,11 @@ setup() {
   mkdir -p "$HOME/.dotfiles/bin" "$MOCK_DIR/bin"
 
   # Stand-ins for the two scripts this one ties together: a quota renderer that
-  # prints $USAGE for --short, and a bar resize that records what @usage was
+  # prints $USAGE, and a bar resize that records what @usage was
   # when it ran.
   cat > "$HOME/.dotfiles/bin/tmux-usage-statusline" <<'EOF'
 #!/bin/sh
-[ "$1" = --short ] && printf '%s\n' "$USAGE"
+[ $# -eq 0 ] && printf '%s\n' "$USAGE"
 EOF
   cat > "$HOME/.dotfiles/bin/tmux-status-rows" <<'EOF'
 #!/bin/sh
@@ -27,11 +27,11 @@ EOF
   PATH="$MOCK_DIR/bin:$PATH"
 }
 
-@test "stores the short quota in @usage, then resizes the bar" {
-  USAGE='5h ██░ 20%' run "$SCRIPT"
+@test "stores the quota, reset times included, in @usage, then resizes the bar" {
+  USAGE='5h (1pm) ██░ 20%' run "$SCRIPT"
   [ "$status" -eq 0 ]
-  [ "$(cat "$MOCK_DIR/usage")" = "5h ██░ 20%" ]
-  [ "$(cat "$MOCK_DIR/usage_at_resize")" = "5h ██░ 20%" ]
+  [ "$(cat "$MOCK_DIR/usage")" = "5h (1pm) ██░ 20%" ]
+  [ "$(cat "$MOCK_DIR/usage_at_resize")" = "5h (1pm) ██░ 20%" ]
 }
 
 @test "empties @usage when there is no quota to show" {

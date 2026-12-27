@@ -85,10 +85,3 @@ visible() {
   run visible
   [ "$output" = "no current session · 7d (Wed 1:30pm) █████│░░░░░ 50%" ]
 }
-
-@test "leaves out the reset times with --short" {
-  cache 20 $((5 * HOUR / 2)) 70 $((7 * DAY / 2))
-  visible_short() { "$SCRIPT" --short | sed 's/#\[[^]]*\]//g'; }
-  run visible_short
-  [ "$output" = "5h ██░░░│░░░░░ 20% · 7d █████│██░░░ 70%" ]
-}
