@@ -272,8 +272,8 @@ branch, and repo-wide health on up to four stacked rows:
 
 1. **Window name, worktree and branch** (`status-format[0]`) — always present; set
    into the horizontal rule, one bar from the left, and followed in a git repo
-   by a badge with the worktree's name if it's a linked one, and by its branch,
-   unless the badge already says the same.
+   by a badge with the worktree's name if it's a linked one, and always by its
+   branch, even when the two have the same name.
 2. **Bells** (`status-right`) — right-aligned, the windows with a pending bell.
 3. **Branch PR** (from `@branch_pr`) — the open pull request
    whose head *is* the current branch, if one exists: its number,
