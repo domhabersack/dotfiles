@@ -65,7 +65,7 @@ visible() {
   # 41% used, 44% of the 5h window elapsed
   cache 41 $((5 * HOUR * 56 / 100)) 0 $((7 * DAY))
   run visible
-  [[ "$output" == "5h █████│░░░░░ 41% 1:30pm"* ]]
+  [[ "$output" == "5h ████▒│░░░░░ 41% 1:30pm"* ]]
 }
 
 @test "keeps the marker inside the bar when a reset is further away than the window" {
@@ -77,7 +77,7 @@ visible() {
 @test "draws the marker in the default color and the cells in the severity color" {
   cache 75 $((5 * HOUR / 2)) 0 $((7 * DAY))
   run "$SCRIPT"
-  [[ "$output" == *"#[fg=colour3]█████#[default]│#[fg=colour3]███░░#[default] 75%"* ]]
+  [[ "$output" == *"#[fg=colour3]█████#[default]│#[fg=colour3]██▓░░#[default] 75%"* ]]
 }
 
 @test "shows no 5h bar or marker once the 5h window has reset" {
@@ -104,5 +104,13 @@ visible() {
     run "$SCRIPT"
     # `|| return 1`: bash 3.2 (macOS) doesn't stop on a failing [[ ]] mid-test
     [[ "$output" == "5h #[fg=${expected#* }]"* ]] || return 1
+  done
+}
+
+@test "shades the last used cell by how much of it is used" {
+  for expected in "0 ░░░░░░░░░░" "1 ▒░░░░░░░░░" "80 ████████░░" "82 ████████▒░" "85 ████████▓░" "88 █████████░" "96 █████████▓" "100 ██████████"; do
+    cache "${expected% *}" 0 0 $((7 * DAY))
+    run visible
+    [[ "$output" == "5h ${expected#* }│ "* ]] || return 1
   done
 }

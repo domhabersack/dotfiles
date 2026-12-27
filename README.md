@@ -286,8 +286,9 @@ health, and your quota on up to three stacked rows:
 3. **Usage** (`@usage`) — the account-wide quota described above. It's one value for every window, updated after each Claude Code
    turn and once a minute (`bin/tmux-usage-status`, `-watch`). Clients under 61
    columns get a shorter version, without the labels:
-   `██░░░│░░░░░ 19% 10:20pm · ████│█░░░░░ 44% Wed 8pm`.
-   Bars are green, yellow from 60% used, and red from 80%.
+   `██░░░│░░░░░ 19% 10:20pm · ████│▓░░░░░ 44% Wed 8pm`.
+   Bars are green, yellow from 60% used, and red from 80%. Each cell is 10%,
+   stepping `░ → ▒ → ▓ → █` as it fills up.
 
 Clicking the PR count opens the repo's pull-requests listing on GitHub in the
 default browser (`bin/tmux-open-pr-link`, bound to `MouseDown1Status` in
@@ -300,7 +301,7 @@ pane is in, e.g.:
 ```
 ─ dotfiles feat/foo ───────────────────── 🔔 skills · api
 3 PRs · 5 vulnerabilities █████
-5h ██░░░│░░░░░ 19% 10:20pm · 7d ████│█░░░░░ 44% Wed 8pm
+5h ██░░░│░░░░░ 19% 10:20pm · 7d ████│▓░░░░░ 44% Wed 8pm
 ```
 
 `bin/tmux-status-rows` sizes the bar to exactly what's on it rather than
