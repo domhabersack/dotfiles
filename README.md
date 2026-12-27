@@ -268,14 +268,16 @@ gets it, and a repo submodule’s own worktree is never mistaken for its
 superproject’s.
 
 The status bar carries the active window's identity, pending bells, and
-repo-wide health on up to three stacked rows:
+repo-wide health on up to two stacked rows:
 
-1. **Window name, worktree and branch** (`status-format[0]`) — always present; set
+1. **Window name, worktree, branch and bells** (`status-format[0]`) — always present; set
    into the horizontal rule, one bar from the left, and followed in a git repo
    by a badge with the worktree's name if it's a linked one, and always by its
-   branch, even when the two have the same name.
-2. **Bells** (`status-right`) — right-aligned, the windows with a pending bell.
-3. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
+   branch, even when the two have the same name. Windows with a pending bell are
+   listed at the right end. If a client is too narrow for all of that, the bells
+   shrink to the oldest one and a count (`🔔 skills +1`), and then the branch is
+   cut short with a `…`.
+2. **Repo health** (`@repo_pr`, from `status-left`) — that repo's open-PR and
    Dependabot-vulnerability *counts* across the whole repo, kept off the name so
    it doesn't crowd it. The `N PRs` part is a click target, whenever
    there's at least one open PR.
@@ -285,20 +287,17 @@ default browser (`bin/tmux-open-pr-link`, bound to `MouseDown1Status` in
 `tmux.conf`). It relies on tmux's `#[range=user|...]` status-format marker, which fires regardless of
 which status row the marked text ends up on.
 
-The rows below the rule are independent and each shows only when it has
-something; without bells, repo health slides up. For whichever repo
-the active pane is in, e.g.:
+The health row shows only when it has something. For whichever repo the active
+pane is in, e.g.:
 
 ```
-─ dotfiles feat/foo ────────────────────────────────────
+─ dotfiles feat/foo ───────────────────── 🔔 skills · api
 3 PRs · 5 vulnerabilities █████
 ```
 
-`bin/tmux-status-rows` sizes the bar to exactly what's on it — the rule,
-plus one row for each of the others that has something — rather than leaving an
-empty trailing line. It's called from the tail of
-`bin/tmux-repo-pr` and `bin/tmux-notify-windows` (so it re-evaluates on every
-window/pane switch, cache update and bell) and from the `pane-mode-changed` hook
+`bin/tmux-status-rows` sizes the bar to exactly what's on it rather than
+leaving an empty trailing line. It's called from the tail of `bin/tmux-repo-pr`
+(so it re-evaluates on every window/pane switch and cache update) and from the `pane-mode-changed` hook
 when leaving a mode; while a pane is in tree-mode (`prefix w`, zoomed full-screen)
 the bar is hidden entirely.
 

@@ -33,27 +33,19 @@ height() {
   cat "$MOCK_DIR/status"
 }
 
-@test "shows only the rule when there is no bell or repo data, even in a git repo" {
+@test "shows only the rule when there is no repo data, even with a branch and a bell" {
   has @git_branch main
+  has status-right
   run "$SCRIPT"
   [ "$status" -eq 0 ]
   [ "$(height)" = "on" ]
 }
 
-@test "adds one row for any single kind of content" {
-  for content in status-right @repo_pr; do
-    has "$content"
-    run "$SCRIPT"
-    [ "$(height)" = "2" ]
-    rm "$MOCK_DIR/value_$content"
-  done
-}
-
-@test "adds a row for each kind of content that is present" {
+@test "adds a row for repo data" {
   has @repo_pr
-  has status-right
   run "$SCRIPT"
-  [ "$(height)" = "3" ]
+  [ "$status" -eq 0 ]
+  [ "$(height)" = "2" ]
 }
 
 @test "leaves the hidden bar alone in tree mode" {
